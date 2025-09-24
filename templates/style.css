@@ -1,0 +1,27 @@
+/* Basic styles */
+body {
+    font-family: sans-serif;
+}
+
+.container {
+    width: 1080px;
+    height: 1920px;
+    display: flex;
+    flex-direction: column;
+}
+
+.header {
+    flex: 1;
+}
+
+.content {
+    flex: 5;
+}
+
+.footer {
+    flex: 1;
+}
+
+.highlight {
+    color: #00FF00; /* This will be dynamically replaced by the color from config.json */
+}
