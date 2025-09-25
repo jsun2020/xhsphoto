@@ -17,9 +17,9 @@ if not os.path.exists(FONT_PATH):
     # Fallback for other systems, may not support Chinese characters.
     FONT_PATH = 'arial.ttf' 
 
-TITLE_FONT_SIZE = 26
-BODY_FONT_SIZE = 16
-LINE_SPACING = 20
+TITLE_FONT_SIZE = 70
+BODY_FONT_SIZE = 36
+LINE_SPACING = 28
 
 def wrap_text(text, font, max_width):
     """Wraps text to fit into the max_width."""
@@ -75,9 +75,9 @@ def split_text_into_pages(text, font, text_area_dims):
     return pages
 
 # --- New, more detailed constants for the cover ---
-COVER_AVATAR_BOX = (73, 202, 319, 450)
-COVER_TITLE_AREA = (57, 512, 1020, 650) # Re-estimated for title position 2
-COVER_BODY_TEXT_AREA = (60, 758, 1020, 1860) # New area for initial body text position 3
+COVER_AVATAR_BOX = (75, 205, 320, 450)
+COVER_TITLE_AREA = (60, 515, 1020, 650) # Re-estimated for title position 2
+COVER_BODY_TEXT_AREA = (60, 760, 1020, 1860) # New area for initial body text position 3
 
 
 def create_cover(title, cover_body_text, template_path, avatar_path, output_path):
