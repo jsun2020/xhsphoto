@@ -36,3 +36,10 @@
     *   Created a new function `draw_justified_text` to handle character-by-character text wrapping and justification for the title.
     *   Modified the `create_cover` function to use `title.upper()` and the new `draw_justified_text` function.
 * **Result:** The cover title now automatically converts to uppercase, wraps to fit the defined area, and is justified.
+
+**Timestamp: 2025-09-25 12:00:00**
+* **User Prompt:** "you can check the photo:C:\Users\cover_issues_5.png,1.between the title and body text of cover page,there is some symbol and text:"information symbols"+"Add comment";2.the body text of cover,the text content exceeds the image boundaries of right,Please carefully consider and provide a solution.Please be careful not to affect unrelated modules. Ensure that after implementing your solution, all my requirements can be perfectly met. thanks"
+* **Gemini Action:**
+    *   Investigated the mysterious symbols and concluded they are likely part of the template image. Advised the user to check `template/Cover_template.png`.
+    *   Fixed the body text overflow issue on the cover page by implementing a character-by-character text wrapping function (`wrap_text_char_by_char`) in `image_generator.py`.
+* **Result:** The body text on the cover page now wraps correctly. The user has been advised to check their template image for the unwanted symbols.

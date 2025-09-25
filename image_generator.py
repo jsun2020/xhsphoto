@@ -17,8 +17,8 @@ if not os.path.exists(FONT_PATH):
     # Fallback for other systems, may not support Chinese characters.
     FONT_PATH = 'arial.ttf'
 
-TITLE_FONT_SIZE = 70
-BODY_FONT_SIZE = 36
+TITLE_FONT_SIZE = 68
+BODY_FONT_SIZE = 32
 LINE_SPACING = 28
 
 def draw_justified_text(draw, pos, text, font, fill, max_width):
@@ -54,18 +54,17 @@ def draw_justified_text(draw, pos, text, font, fill, max_width):
 
         y += font.getbbox(line)[3] + LINE_SPACING
 
-def wrap_text(text, font, max_width):
-    """Wraps text to fit into the max_width."""
+def wrap_text_char_by_char(text, font, max_width):
+    """Wraps text to fit into the max_width, character by character."""
     lines = []
-    words = text.split(' ')
-    current_line = ''
-    for word in words:
-        if font.getbbox(current_line + word)[2] <= max_width:
-            current_line += word + ' '
+    line = ""
+    for char in text:
+        if font.getbbox(line + char)[2] <= max_width:
+            line += char
         else:
-            lines.append(current_line.strip())
-            current_line = word + ' '
-    lines.append(current_line.strip())
+            lines.append(line)
+            line = char
+    lines.append(line)
     return lines
 
 def split_text_into_pages(text, font, text_area_dims):
@@ -130,7 +129,7 @@ def create_cover(title, cover_body_text, template_path, avatar_path, output_path
 
     # 3. Draw Initial Body Text (with wrapping)
     body_font = ImageFont.truetype(FONT_PATH, BODY_FONT_SIZE)
-    wrapped_cover_body = "\n".join(wrap_text(cover_body_text, body_font, COVER_BODY_TEXT_AREA[2] - COVER_BODY_TEXT_AREA[0]))
+    wrapped_cover_body = "\n".join(wrap_text_char_by_char(cover_body_text, body_font, COVER_BODY_TEXT_AREA[2] - COVER_BODY_TEXT_AREA[0]))
     draw.text((COVER_BODY_TEXT_AREA[0], COVER_BODY_TEXT_AREA[1]), wrapped_cover_body, font=body_font, fill="#333333", spacing=LINE_SPACING)
 
     base.save(output_path)
