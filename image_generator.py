@@ -86,17 +86,44 @@ def split_cover_and_body(all_body_paragraphs, font, text_area_dims):
     remaining_paragraphs = []
     current_height = 0
 
+    # Try to fit whole paragraphs first
     for i, paragraph in enumerate(all_body_paragraphs):
         paragraph_height = get_paragraph_height(paragraph, font, max_width)
-
         if current_height + paragraph_height <= max_height:
             cover_paragraphs.append(paragraph)
             current_height += paragraph_height
         else:
             remaining_paragraphs = all_body_paragraphs[i:]
             break
+    else: # This 'else' belongs to the 'for' loop, it executes if the loop completes without break
+        remaining_paragraphs = []
+
+    # If whole paragraphs were found, return them
+    if cover_paragraphs:
+        return "\n".join(cover_paragraphs), "\n".join(remaining_paragraphs)
+
+    # --- Fallback logic ---
+    # If no whole paragraphs fit, fill the cover with sentences from the beginning of the text.
     
-    return "\n".join(cover_paragraphs), "\n".join(remaining_paragraphs)
+    full_text = "\n".join(all_body_paragraphs)
+    sentences = split_into_sentences(full_text)
+    
+    cover_sentences = []
+    current_height = 0
+    
+    for i, sentence in enumerate(sentences):
+        sentence_height = get_sentence_height(sentence, font, max_width)
+        if current_height + sentence_height <= max_height:
+            cover_sentences.append(sentence)
+            current_height += sentence_height
+        else:
+            # The rest of the sentences form the remaining text
+            remaining_text = "".join(sentences[i:])
+            return "".join(cover_sentences), remaining_text
+            
+    # If all sentences fit on the cover
+    return "".join(cover_sentences), ""
+
 
 def split_into_sentences(text):
     """Splits text into sentences, keeping the delimiters."""
