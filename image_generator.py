@@ -23,37 +23,45 @@ BODY_FONT_SIZE = 32
 LINE_SPACING = 28
 
 def draw_justified_text(draw, pos, text, font, fill, max_width):
-    """Draws justified text in a given bounding box, character by character."""
-    # 1. Wrap text into lines
-    lines = []
-    line = ""
-    for char in text:
-        if font.getbbox(line + char)[2] <= max_width:
-            line += char
-        else:
-            lines.append(line)
-            line = char
-    lines.append(line)
-
-    # 2. Draw each line
+    """Draws justified text, respecting explicit newline characters for paragraphs."""
     y = pos[1]
-    for i, line in enumerate(lines):
-        x = pos[0]
-        line_width = font.getbbox(line)[2]
+    paragraphs = text.split('\n')
 
-        # Justify all lines except the last one
-        if i < len(lines) - 1 and len(line) > 1:
-            total_space_to_add = max_width - line_width
-            space_to_add = total_space_to_add / (len(line) - 1)
+    for paragraph in paragraphs:
+        paragraph = paragraph.strip()
+        if not paragraph:
+            continue
 
-            for char in line:
-                draw.text((x, y), char, font=font, fill=fill)
-                x += font.getbbox(char)[2] + space_to_add
-        else:
-            # Draw last line left-aligned
-            draw.text((x, y), line, font=font, fill=fill)
+        lines = wrap_text_char_by_char(paragraph, font, max_width)
 
-        y += font.getbbox(line)[3] + LINE_SPACING
+        if not lines:
+            continue
+
+        for i, line in enumerate(lines):
+            x = pos[0]
+            
+            if i < len(lines) - 1 and len(line) > 1:
+                line_width = font.getbbox(line)[2]
+                total_space_to_add = max_width - line_width
+                space_to_add = total_space_to_add / (len(line) - 1)
+
+                for char in line:
+                    draw.text((x, y), char, font=font, fill=fill)
+                    x += font.getbbox(char)[2] + space_to_add
+            else:
+                draw.text((x, y), line, font=font, fill=fill)
+
+            # Use the ORIGINAL line spacing logic as requested by the user
+            y += font.getbbox(line)[3] + LINE_SPACING
+
+def add_line_breaks_for_rules(text):
+    """Adds newline characters before specific keywords and list items for formatting."""
+    import re
+    # This pattern now also matches surrounding whitespace (\s*) to prevent double newlines.
+    pattern = re.compile(r'\s*((?:首先|其次|然后|最后)，|\d+\.\s?|[一二三四五六七八九十]+、)\s*')
+    # The replacement ensures a single newline before the item and a single space after.
+    processed_text = pattern.sub(r'\n\1 ', text)
+    return processed_text.lstrip()
 
 def wrap_text_char_by_char(text, font, max_width):
     """Wraps text to fit into the max_width, character by character."""
@@ -204,16 +212,24 @@ def create_cover(title, cover_body_text, template_path, avatar_path, output_path
     print(f"Generated corrected cover: {output_path}")
 
 def create_body_page(text, template_path, output_path):
-    """Generates a content page."""
+    """Generates a content page with justified text and rule-based line breaks."""
     base = Image.open(template_path).convert('RGBA')
     draw = ImageDraw.Draw(base)
     font = ImageFont.truetype(FONT_PATH, BODY_FONT_SIZE)
 
-    # Wrap the text for the body page
     max_width = BODY_TEXT_AREA[2] - BODY_TEXT_AREA[0]
-    wrapped_text = "\n".join(wrap_text_char_by_char(text, font, max_width))
+    
+    # Apply formatting rules to insert line breaks before drawing
+    formatted_text = add_line_breaks_for_rules(text)
 
-    draw.text((BODY_TEXT_AREA[0], BODY_TEXT_AREA[1]), wrapped_text, font=font, fill="#333333", spacing=LINE_SPACING)
+    draw_justified_text(
+        draw,
+        (BODY_TEXT_AREA[0], BODY_TEXT_AREA[1]),
+        formatted_text,
+        font,
+        "#333333",
+        max_width
+    )
 
     base.save(output_path)
     print(f"Generated: {output_path}")
