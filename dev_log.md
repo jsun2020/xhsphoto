@@ -43,3 +43,26 @@
     *   Investigated the mysterious symbols and concluded they are likely part of the template image. Advised the user to check `template/Cover_template.png`.
     *   Fixed the body text overflow issue on the cover page by implementing a character-by-character text wrapping function (`wrap_text_char_by_char`) in `image_generator.py`.
 * **Result:** The body text on the cover page now wraps correctly. The user has been advised to check their template image for the unwanted symbols.
+
+**Timestamp: 2025-09-25 13:00:00**
+* **User Prompt:** "The intelligent text splitting logic on the homepage still needs to be optimized. As shown in the attached figure C:\Users\cover_issues_6.png, the "首先，要" part is clearly the next paragraph of text. It no longer fits on the homepage and should be placed in the main body of the second page, rather than following the homepage. Therefore, the intelligent judgment logic should be based on text paragraphs.Please carefully consider the logic for intelligent text paragraph splitting and improve the code. Thanks"
+* **Gemini Action:**
+    *   Implemented an intelligent, paragraph-based text splitting logic.
+    *   Added `get_paragraph_height` and `split_cover_and_body` functions to `image_generator.py` to calculate paragraph height and split the content between the cover and body pages.
+    *   Modified `main.py` to use the new `split_cover_and_body` function, ensuring that paragraphs are not split across pages.
+* **Result:** The text splitting between the cover and body pages is now paragraph-aware, preventing paragraphs from being cut off.
+
+**Timestamp: 2025-09-25 14:00:00**
+* **User Prompt:** "The core logic of intelligent judgment is: 1. If a paragraph of text can be placed under the homepage title, then place one. If one can be placed, but part of a second paragraph can also fit, then still only place one, unless two paragraphs of text can fit. 2. The same applies to the body text. A page of body text will only contain complete paragraphs. For example, if it's calculated that 2.5 paragraphs can fit, then look at the 0.5 paragraph and then at the sentences. The intelligent splitting point needs to be a complete sentence, not an incomplete one. Do you understand? Please carefully consider and understand before modifying the intelligent splitting logic. Thanks."
+* **Gemini Action:**
+    *   Implemented a sentence-aware page splitting logic for the body pages.
+    *   Added `split_into_sentences` and `get_sentence_height` helper functions to `image_generator.py`.
+    *   Rewrote the `split_text_into_pages` function to split content at sentence boundaries, preventing incomplete sentences at the end of pages.
+* **Result:** The body pages now contain only complete sentences, improving the readability and layout of the generated images.
+
+**Timestamp: 2025-09-25 15:00:00**
+* **User Prompt:** "from my calculate that there is should be one paragraph in cover page body text box,but you put zero,I think this is wrong,you can check photo:C:\Users\cover_issues_7.png,please modify the code to match this,thanks"
+* **Gemini Action:**
+    *   Identified and fixed a bug in the `get_paragraph_height` and `get_sentence_height` functions in `image_generator.py`. The previous implementation was overestimating the height of text by incorrectly calculating line spacing.
+    *   The corrected logic now more accurately calculates the height of paragraphs and sentences.
+* **Result:** The cover page now correctly places paragraphs that fit, resolving the issue of the cover body being empty when it should have contained text.

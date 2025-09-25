@@ -1,5 +1,6 @@
 from PIL import Image, ImageDraw, ImageFont
 import os
+import re
 
 # --- Configuration & Constants ---
 # NOTE: These coordinates are ESTIMATES. They may need fine-tuning.
@@ -67,43 +68,83 @@ def wrap_text_char_by_char(text, font, max_width):
     lines.append(line)
     return lines
 
-def split_text_into_pages(text, font, text_area_dims):
-    """More robustly splits text into pages, aware of Chinese characters."""
+def get_paragraph_height(paragraph, font, max_width):
+    """Calculates the height of a paragraph after wrapping."""
+    lines = wrap_text_char_by_char(paragraph, font, max_width)
+    if not lines:
+        return 0
+    
+    line_heights = [font.getbbox(line)[3] - font.getbbox(line)[1] for line in lines]
+    total_text_height = sum(line_heights)
+    total_spacing = (len(lines) - 1) * LINE_SPACING
+    
+    return total_text_height + total_spacing
+
+def split_cover_and_body(all_body_paragraphs, font, text_area_dims):
     max_width, max_height = text_area_dims
-    pages = []
-    current_page_lines = []
+    cover_paragraphs = []
+    remaining_paragraphs = []
     current_height = 0
 
-    # Process each paragraph separately
-    for paragraph in text.split('\n'):
-        if not paragraph.strip():
-            continue
+    for i, paragraph in enumerate(all_body_paragraphs):
+        paragraph_height = get_paragraph_height(paragraph, font, max_width)
 
-        # Character-by-character wrapping for better CJK support
-        current_line = ""
-        for char in paragraph:
-            if font.getbbox(current_line + char)[2] <= max_width:
-                current_line += char
-            else:
-                current_page_lines.append(current_line)
-                current_line = char
-        current_page_lines.append(current_line) # Add the last line of the paragraph
-
-    # Paginate the collected lines
-    paginated_lines = []
-    for line in current_page_lines:
-        line_height = font.getbbox(line)[3] - font.getbbox(line)[1]
-        if current_height + line_height + LINE_SPACING > max_height:
-            pages.append("\n".join(paginated_lines))
-            paginated_lines = []
-            current_height = 0
-        
-        paginated_lines.append(line)
-        current_height += line_height + LINE_SPACING
-
-    if paginated_lines:
-        pages.append("\n".join(paginated_lines))
+        if current_height + paragraph_height <= max_height:
+            cover_paragraphs.append(paragraph)
+            current_height += paragraph_height
+        else:
+            remaining_paragraphs = all_body_paragraphs[i:]
+            break
     
+    return "\n".join(cover_paragraphs), "\n".join(remaining_paragraphs)
+
+def split_into_sentences(text):
+    """Splits text into sentences, keeping the delimiters."""
+    sentences = re.split(r'([。！？.?!])', text)
+    if len(sentences) > 1:
+        # Join sentence parts with their corresponding punctuation
+        return [sentences[i] + sentences[i+1] for i in range(0, len(sentences) - 1, 2)]
+    return sentences
+
+def get_sentence_height(sentence, font, max_width):
+    """Calculates the height of a sentence after wrapping."""
+    lines = wrap_text_char_by_char(sentence, font, max_width)
+    if not lines:
+        return 0
+
+    line_heights = [font.getbbox(line)[3] - font.getbbox(line)[1] for line in lines]
+    total_text_height = sum(line_heights)
+    total_spacing = (len(lines) - 1) * LINE_SPACING
+    
+    return total_text_height + total_spacing
+
+def split_text_into_pages(text, font, text_area_dims):
+    """Splits text into pages, respecting sentence boundaries."""
+    max_width, max_height = text_area_dims
+    pages = []
+    
+    if not text:
+        return pages
+
+    sentences = split_into_sentences(text)
+    
+    current_page_sentences = []
+    current_height = 0
+
+    for sentence in sentences:
+        sentence_height = get_sentence_height(sentence, font, max_width)
+        
+        if current_height + sentence_height <= max_height:
+            current_page_sentences.append(sentence)
+            current_height += sentence_height
+        else:
+            pages.append("".join(current_page_sentences))
+            current_page_sentences = [sentence]
+            current_height = sentence_height
+            
+    if current_page_sentences:
+        pages.append("".join(current_page_sentences))
+        
     return pages
 
 # --- New, more detailed constants for the cover ---

@@ -4,7 +4,9 @@ from image_generator import (
     create_body_page,
     create_back_cover,
     split_text_into_pages,
+    split_cover_and_body,
     BODY_TEXT_AREA,
+    COVER_BODY_TEXT_AREA,
     BODY_FONT_SIZE,
     FONT_PATH
 )
@@ -37,13 +39,19 @@ def main():
     all_body_paragraphs = lines[1:-1] # All paragraphs between title and final_paragraph
 
     # --- Determine cover_body_text and remaining_body_text ---
-    # For now, let's assume the first 2 paragraphs go to the cover.
-    # A more precise method would involve measuring text height.
-    cover_body_paragraphs = all_body_paragraphs[:2]
-    remaining_body_paragraphs = all_body_paragraphs[2:]
+    try:
+        body_font = ImageFont.truetype(FONT_PATH, BODY_FONT_SIZE)
+    except IOError:
+        print(f"Font file not found at '{FONT_PATH}'. Using default font.")
+        body_font = ImageFont.load_default()
 
-    cover_body_text = "\n".join(cover_body_paragraphs)
-    remaining_body_text_for_pages = "\n".join(remaining_body_paragraphs)
+    cover_body_text_area_dims = (COVER_BODY_TEXT_AREA[2] - COVER_BODY_TEXT_AREA[0], COVER_BODY_TEXT_AREA[3] - COVER_BODY_TEXT_AREA[1])
+    
+    cover_body_text, remaining_body_text_for_pages = split_cover_and_body(
+        all_body_paragraphs,
+        body_font,
+        cover_body_text_area_dims
+    )
 
     # --- Generate Cover Page ---
     create_cover(
@@ -55,14 +63,8 @@ def main():
     )
 
     # --- Generate Body Pages ---
-    try:
-        font = ImageFont.truetype(FONT_PATH, BODY_FONT_SIZE)
-    except IOError:
-        print(f"Font file not found at '{FONT_PATH}'. Using default font.")
-        font = ImageFont.load_default()
-
     body_text_area_dims = (BODY_TEXT_AREA[2] - BODY_TEXT_AREA[0], BODY_TEXT_AREA[3] - BODY_TEXT_AREA[1])
-    pages = split_text_into_pages(remaining_body_text_for_pages, font, body_text_area_dims)
+    pages = split_text_into_pages(remaining_body_text_for_pages, body_font, body_text_area_dims)
 
     for i, page_text in enumerate(pages):
         create_body_page(
