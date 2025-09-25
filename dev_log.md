@@ -80,3 +80,12 @@
     *   Identified and fixed a bug in the `create_body_page` function in `image_generator.py`. The function was not wrapping the text, causing it to overflow the image boundaries.
     *   Updated the function to use the `wrap_text_char_by_char` utility to correctly wrap the text within the defined `BODY_TEXT_AREA`.
 * **Result:** The text on the body pages now wraps correctly, and no longer exceeds the right boundary.
+
+**Timestamp: 2025-09-25 18:00:00**
+* **User Prompt:** "Let's design the logic for the back cover page..."
+* **Gemini Action:**
+    *   Redesigned the back cover generation process based on detailed user specifications.
+    *   Updated `config.json` to store new data fields: `name`, `core_keyword`, and `character_portrait_path`.
+    *   Rewrote the `create_back_cover` function in `image_generator.py` to generate a composite image with two overlapping portraits and two custom, colored text fields.
+    *   Modified `main.py` to read the new configuration from `config.json` and pass it to the updated `create_back_cover` function.
+* **Result:** The back cover is now generated according to the new, complex design, using data from the configuration file.

@@ -1,4 +1,5 @@
 import os
+import json
 from image_generator import (
     create_cover,
     create_body_page,
@@ -17,6 +18,10 @@ def read_content(file_path='content.txt'):
         return f.read()
 
 def main():
+    # Load config
+    with open('config.json', 'r', encoding='utf-8') as f:
+        config = json.load(f)
+
     output_dir = 'output'
     if not os.path.exists(output_dir):
         os.makedirs(output_dir)
@@ -75,7 +80,9 @@ def main():
 
     # --- Generate Back Cover Page ---
     create_back_cover(
-        text=final_paragraph,
+        name=config['name'],
+        core_keyword=config['core_keyword'],
+        character_portrait_path=config['character_portrait_path'],
         template_path=back_cover_template_path,
         output_path=os.path.join(output_dir, f'sop_{len(pages) + 2}.png')
     )

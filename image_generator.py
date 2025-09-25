@@ -234,19 +234,46 @@ def create_body_page(text, template_path, output_path):
     base.save(output_path)
     print(f"Generated: {output_path}")
 
-def create_back_cover(text, template_path, output_path):
-    """Generates the back cover image with manual centering."""
+def create_back_cover(name, core_keyword, character_portrait_path, template_path, output_path):
+    """Generates the back cover image with overlapping portraits and custom text."""
     base = Image.open(template_path).convert('RGBA')
+    portrait = Image.open(character_portrait_path).convert('RGBA')
     draw = ImageDraw.Draw(base)
+    
+    # --- Image 1 ---
+    coords1 = (39, 225, 677, 734)
+    size1 = (coords1[2] - coords1[0], coords1[3] - coords1[1])
+    portrait1 = portrait.resize(size1, Image.LANCZOS)
+    base.paste(portrait1, (coords1[0], coords1[1]), portrait1)
+
+    # --- Image 2 (overlapping) ---
+    coords2 = (92, 296, 723, 807)
+    size2 = (coords2[2] - coords2[0], coords2[3] - coords2[1])
+    portrait2 = portrait.resize(size2, Image.LANCZOS)
+    base.paste(portrait2, (coords2[0], coords2[1]), portrait2)
+
+    # --- Text ---
     font = ImageFont.truetype(FONT_PATH, BODY_FONT_SIZE)
+    
+    # Text 1: "{Name}总讲{Core Keyword}"
+    text1 = f"{name}总讲{core_keyword}"
+    color1 = (136, 162, 0)
+    # Estimate position for Text 1
+    text1_bbox = draw.textbbox((0, 0), text1, font=font)
+    text1_width = text1_bbox[2] - text1_bbox[0]
+    text1_pos_x = (base.width - text1_width) / 2
+    text1_pos_y = 900 # Estimated Y position
+    draw.text((text1_pos_x, text1_pos_y), text1, font=font, fill=color1)
 
-    # Manual centering
-    text_width, text_height = draw.textbbox((0, 0), text, font=font)[2:]
-    area_width = BACK_COVER_TEXT_AREA[2] - BACK_COVER_TEXT_AREA[0]
-    x_pos = BACK_COVER_TEXT_AREA[0] + (area_width - text_width) / 2
-    y_pos = BACK_COVER_TEXT_AREA[1]
-
-    draw.text((x_pos, y_pos), text, font=font, fill="#333333", spacing=LINE_SPACING)
+    # Text 2: "一起共同用{Core Keyword}建设高效组织"
+    text2 = f"一起共同用{core_keyword}建设高效组织"
+    color2 = (191, 98, 113)
+    # Estimate position for Text 2
+    text2_bbox = draw.textbbox((0, 0), text2, font=font)
+    text2_width = text2_bbox[2] - text2_bbox[0]
+    text2_pos_x = (base.width - text2_width) / 2
+    text2_pos_y = text1_pos_y + (text1_bbox[3] - text1_bbox[1]) + 40 # Place below text1 with some padding
+    draw.text((text2_pos_x, text2_pos_y), text2, font=font, fill=color2)
 
     base.save(output_path)
-    print(f"Generated: {output_path}")
+    print(f"Generated back cover: {output_path}")
