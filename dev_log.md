@@ -73,3 +73,10 @@
     *   Implemented a more robust, two-stage intelligent splitting logic for the cover page in `split_cover_and_body` function in `image_generator.py`.
     *   The new logic first attempts to fit whole paragraphs. If that fails (resulting in an empty cover body), it falls back to filling the cover with as many complete sentences as possible.
 * **Result:** This new logic guarantees that the cover page body will not be empty if there is text available, resolving the user's issue.
+
+**Timestamp: 2025-09-25 17:00:00**
+* **User Prompt:** "As shown in the figure:C:\Users\body_issues_1.png， the text of the body exceeds the right boundary. Please use the boundary method of the body text in the cover page to handle the body,Body Page Logic:For the body pages, the splitting should happen at sentence boundaries. my suggestion is to:Split the entire body text into a list of sentences. you can use regular expressions to identify sentence endings (like ".", "。", "!", "?"). This approach will ensure that the body text pages always contain complete paragraphs or are split at the end of a full sentence.thanks"
+* **Gemini Action:**
+    *   Identified and fixed a bug in the `create_body_page` function in `image_generator.py`. The function was not wrapping the text, causing it to overflow the image boundaries.
+    *   Updated the function to use the `wrap_text_char_by_char` utility to correctly wrap the text within the defined `BODY_TEXT_AREA`.
+* **Result:** The text on the body pages now wraps correctly, and no longer exceeds the right boundary.

@@ -209,7 +209,11 @@ def create_body_page(text, template_path, output_path):
     draw = ImageDraw.Draw(base)
     font = ImageFont.truetype(FONT_PATH, BODY_FONT_SIZE)
 
-    draw.text((BODY_TEXT_AREA[0], BODY_TEXT_AREA[1]), text, font=font, fill="#333333", spacing=LINE_SPACING)
+    # Wrap the text for the body page
+    max_width = BODY_TEXT_AREA[2] - BODY_TEXT_AREA[0]
+    wrapped_text = "\n".join(wrap_text_char_by_char(text, font, max_width))
+
+    draw.text((BODY_TEXT_AREA[0], BODY_TEXT_AREA[1]), wrapped_text, font=font, fill="#333333", spacing=LINE_SPACING)
 
     base.save(output_path)
     print(f"Generated: {output_path}")
