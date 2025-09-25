@@ -4,22 +4,55 @@ import os
 # --- Configuration & Constants ---
 # NOTE: These coordinates are ESTIMATES. They may need fine-tuning.
 COVER_AVATAR_BOX = (60, 60, 310, 310)  # Estimated box for the avatar on the cover
-COVER_TEXT_AREA = (370, 60, 1020, 1860) # Estimated box for the title text
-BODY_TEXT_AREA = (80, 80, 1000, 1840)   # Estimated box for the body text
-BACK_COVER_TEXT_AREA = (80, 800, 1000, 1600) # Estimated box for the back cover text
+COVER_TEXT_AREA = (60, 515, 760, 705) # Estimated box for the title text
+BODY_TEXT_AREA = (80, 80, 784, 1104)   # Estimated box for the body text
+BACK_COVER_TEXT_AREA = (80, 800, 800, 900) # Estimated box for the back cover text
 
 # NOTE: A valid Chinese font path is required.
 # For Windows:
-FONT_PATH = 'C:/Windows/Fonts/msyh.ttc' 
+FONT_PATH = 'C:/Windows/Fonts/msyh.ttc'
 # For MacOS:
 # FONT_PATH = '/System/Library/Fonts/PingFang.ttc'
 if not os.path.exists(FONT_PATH):
     # Fallback for other systems, may not support Chinese characters.
-    FONT_PATH = 'arial.ttf' 
+    FONT_PATH = 'arial.ttf'
 
 TITLE_FONT_SIZE = 70
 BODY_FONT_SIZE = 36
 LINE_SPACING = 28
+
+def draw_justified_text(draw, pos, text, font, fill, max_width):
+    """Draws justified text in a given bounding box, character by character."""
+    # 1. Wrap text into lines
+    lines = []
+    line = ""
+    for char in text:
+        if font.getbbox(line + char)[2] <= max_width:
+            line += char
+        else:
+            lines.append(line)
+            line = char
+    lines.append(line)
+
+    # 2. Draw each line
+    y = pos[1]
+    for i, line in enumerate(lines):
+        x = pos[0]
+        line_width = font.getbbox(line)[2]
+
+        # Justify all lines except the last one
+        if i < len(lines) - 1 and len(line) > 1:
+            total_space_to_add = max_width - line_width
+            space_to_add = total_space_to_add / (len(line) - 1)
+
+            for char in line:
+                draw.text((x, y), char, font=font, fill=fill)
+                x += font.getbbox(char)[2] + space_to_add
+        else:
+            # Draw last line left-aligned
+            draw.text((x, y), line, font=font, fill=fill)
+
+        y += font.getbbox(line)[3] + LINE_SPACING
 
 def wrap_text(text, font, max_width):
     """Wraps text to fit into the max_width."""
@@ -76,8 +109,8 @@ def split_text_into_pages(text, font, text_area_dims):
 
 # --- New, more detailed constants for the cover ---
 COVER_AVATAR_BOX = (75, 205, 320, 450)
-COVER_TITLE_AREA = (60, 515, 1020, 650) # Re-estimated for title position 2
-COVER_BODY_TEXT_AREA = (60, 760, 1020, 1860) # New area for initial body text position 3
+COVER_TITLE_AREA = (60, 515, 756, 705) # Re-estimated for title position 2
+COVER_BODY_TEXT_AREA = (60, 780, 810, 1104) # New area for initial body text position 3
 
 
 def create_cover(title, cover_body_text, template_path, avatar_path, output_path):
@@ -90,10 +123,10 @@ def create_cover(title, cover_body_text, template_path, avatar_path, output_path
     avatar = avatar.resize((COVER_AVATAR_BOX[2] - COVER_AVATAR_BOX[0], COVER_AVATAR_BOX[3] - COVER_AVATAR_BOX[1]), Image.LANCZOS)
     base.paste(avatar, COVER_AVATAR_BOX, avatar) # Paste the square avatar directly
 
-    # 2. Draw Main Title (with wrapping)
+    # 2. Draw Main Title (with wrapping, justification, and uppercase)
+    title = title.upper()
     title_font = ImageFont.truetype(FONT_PATH, TITLE_FONT_SIZE)
-    wrapped_title = "\n".join(wrap_text(title, title_font, COVER_TITLE_AREA[2] - COVER_TITLE_AREA[0]))
-    draw.text((COVER_TITLE_AREA[0], COVER_TITLE_AREA[1]), wrapped_title, font=title_font, fill="#000000", spacing=LINE_SPACING)
+    draw_justified_text(draw, (COVER_TITLE_AREA[0], COVER_TITLE_AREA[1]), title, title_font, "#000000", COVER_TITLE_AREA[2] - COVER_TITLE_AREA[0])
 
     # 3. Draw Initial Body Text (with wrapping)
     body_font = ImageFont.truetype(FONT_PATH, BODY_FONT_SIZE)

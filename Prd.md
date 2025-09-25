@@ -22,6 +22,9 @@ To create an AI-driven engine that automatically transforms any text manuscript 
     4.  **Smart Content Pagination:** The script estimates the character capacity of a single page based on the HTML template's layout and font size, enabling intelligent pagination that naturally breaks at the end of sentences.
     5.  **Core Generation Flow:** Utilizes Gemini CLI to invoke the Playwright MCP for screenshotting, saving the output in sequential order.
     6.  **Complete Engineering Deliverables:** Includes all required documentation (`manual.md`, `dev_log.md`, `experience.md`) and a clean, well-documented Git commit history.
+    7.  **Automatic Title Formatting:**
+        *   **Uppercase Conversion:** All English letters in the title are automatically converted to uppercase.
+        *   **Text Justification:** The title text is automatically wrapped and justified within the predefined boundaries.
 
 **V2 & Future Releases:**
 * **Goal:** To evolve from a powerful command-line tool into an accessible product service.

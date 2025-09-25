@@ -62,3 +62,10 @@ Create a `content.txt` file with your text. Use the following syntax:
 To generate the images, run the following command from your terminal:
 ```bash
 python main.py content.txt
+
+## 5. Automatic Title Formatting
+
+The script includes several automatic formatting features for the cover page title to ensure a high-quality visual output:
+
+*   **Automatic Uppercase:** All English letters in your title will be automatically converted to uppercase. For example, a title like "My new post" will be rendered as "MY NEW POST".
+*   **Automatic Wrapping and Justification:** The title will automatically wrap to fit within the designated title area on the cover image. The text will also be justified, meaning that the space between characters is adjusted to create a clean, block-like appearance.
