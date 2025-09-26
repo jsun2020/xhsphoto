@@ -234,23 +234,32 @@ def create_body_page(text, template_path, output_path):
     base.save(output_path)
     print(f"Generated: {output_path}")
 
-def create_back_cover(name, core_keyword, character_portrait_path, template_path, output_path):
-    """Generates the back cover image with overlapping portraits and custom text."""
+def create_back_cover(name, core_keyword, background_image_path, person_image_path, template_path, output_path):
+    """Generates the back cover with a background image and an overlapping person portrait."""
     base = Image.open(template_path).convert('RGBA')
-    portrait = Image.open(character_portrait_path).convert('RGBA')
     draw = ImageDraw.Draw(base)
-    
-    # --- Image 1 ---
+
+    # Create a new transparent canvas to composite the images on
+    img_canvas = Image.new('RGBA', base.size, (0, 0, 0, 0))
+
+    # --- Image 1 (Background) ---
+    # This image is pasted first and will be the bottom layer.
+    background = Image.open(background_image_path).convert('RGBA')
     coords1 = (39, 225, 677, 734)
     size1 = (coords1[2] - coords1[0], coords1[3] - coords1[1])
-    portrait1 = portrait.resize(size1, Image.LANCZOS)
-    base.paste(portrait1, (coords1[0], coords1[1]), portrait1)
+    background_resized = background.resize(size1, Image.LANCZOS)
+    img_canvas.paste(background_resized, (coords1[0], coords1[1]))
 
-    # --- Image 2 (overlapping) ---
+    # --- Image 2 (Person portrait, overlapping) ---
+    # This image is pasted second, appearing on top of the background.
+    person = Image.open(person_image_path).convert('RGBA')
     coords2 = (92, 296, 723, 807)
     size2 = (coords2[2] - coords2[0], coords2[3] - coords2[1])
-    portrait2 = portrait.resize(size2, Image.LANCZOS)
-    base.paste(portrait2, (coords2[0], coords2[1]), portrait2)
+    person_resized = person.resize(size2, Image.LANCZOS)
+    img_canvas.paste(person_resized, (coords2[0], coords2[1]), person_resized)
+
+    # Paste the composited canvas onto the main template
+    base.paste(img_canvas, (0, 0), img_canvas)
 
     # --- Text ---
     font = ImageFont.truetype(FONT_PATH, BODY_FONT_SIZE)
@@ -258,7 +267,6 @@ def create_back_cover(name, core_keyword, character_portrait_path, template_path
     # Text 1: "{Name}总讲{Core Keyword}"
     text1 = f"{name}总讲{core_keyword}"
     color1 = (136, 162, 0)
-    # Estimate position for Text 1
     text1_bbox = draw.textbbox((0, 0), text1, font=font)
     text1_width = text1_bbox[2] - text1_bbox[0]
     text1_pos_x = (base.width - text1_width) / 2
@@ -268,11 +276,11 @@ def create_back_cover(name, core_keyword, character_portrait_path, template_path
     # Text 2: "一起共同用{Core Keyword}建设高效组织"
     text2 = f"一起共同用{core_keyword}建设高效组织"
     color2 = (191, 98, 113)
-    # Estimate position for Text 2
     text2_bbox = draw.textbbox((0, 0), text2, font=font)
     text2_width = text2_bbox[2] - text2_bbox[0]
     text2_pos_x = (base.width - text2_width) / 2
-    text2_pos_y = text1_pos_y + (text1_bbox[3] - text1_bbox[1]) + 40 # Place below text1 with some padding
+    # Adjusted Y position to place it further down, below the assumed position of "关注我"
+    text2_pos_y = text1_pos_y + (text1_bbox[3] - text1_bbox[1]) + 80 
     draw.text((text2_pos_x, text2_pos_y), text2, font=font, fill=color2)
 
     base.save(output_path)

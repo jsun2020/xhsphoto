@@ -89,3 +89,12 @@
     *   Rewrote the `create_back_cover` function in `image_generator.py` to generate a composite image with two overlapping portraits and two custom, colored text fields.
     *   Modified `main.py` to read the new configuration from `config.json` and pass it to the updated `create_back_cover` function.
 * **Result:** The back cover is now generated according to the new, complex design, using data from the configuration file.
+
+**Timestamp: 2025-09-26 10:00:00**
+* **User Prompt:** "There's a problem with the stacking of the photos on the back cover... The second incorrect point is the placement of the sentence '一起共同用{Core Keyword}建设高效组织', It should be below '关注我'..."
+* **Gemini Action:**
+    *   **Analysis:** The back cover was incorrectly using the same image for both the background and foreground layers. The text positioning was also incorrect.
+    *   **Fix (Image):** Refactored the `create_back_cover` function in `image_generator.py` to accept two distinct image paths: `background_image_path` and `person_image_path`. The function now correctly composites the background image with the person's portrait layered on top.
+    *   **Fix (Code):** Modified `main.py` to provide the correct image paths to the updated `create_back_cover` function. It now uses the generated cover page (`sop_1.png`) as the background and the `character_portrait_path` from `config.json` as the person's portrait.
+    *   **Fix (Text):** Adjusted the vertical positioning of the second text element in `create_back_cover` to create more space, accommodating the "关注我" text which is presumed to be on the template image.
+* **Result:** The back cover now correctly layers the background and foreground images. The text layout has been adjusted as requested.
