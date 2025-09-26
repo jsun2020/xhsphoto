@@ -253,13 +253,16 @@ def create_back_cover(name, core_keyword, character_portrait_path, template_path
     base = Image.open(template_path).convert('RGBA')
     portrait_img = Image.open(character_portrait_path).convert('RGBA')
     draw = ImageDraw.Draw(base)
-    font = ImageFont.truetype(FONT_PATH, BODY_FONT_SIZE)
+    
+    # --- Fonts ---
+    body_font = ImageFont.truetype(FONT_PATH, BODY_FONT_SIZE)
+    title_font = ImageFont.truetype(FONT_PATH, TITLE_FONT_SIZE) # Font for the first text
 
     # --- 1. Image Logic ---
     # Define coordinates
     coords1 = (39, 225, 677, 734)
-    coords2 = (92, 296, 723, 807)
-    color_bar_coords = (92, 256, 723, 292)
+    coords2 = (86, 291, 726, 807) # User updated
+    color_bar_coords = (86, 256, 726, 291) # User updated
 
     # Resize portraits
     size1 = (coords1[2] - coords1[0], coords1[3] - coords1[1])
@@ -277,17 +280,20 @@ def create_back_cover(name, core_keyword, character_portrait_path, template_path
     # Paste second (top) image, which will correctly overlap the color bar
     base.paste(portrait2, (coords2[0], coords2[1]), portrait2)
 
+    # Add the vertical border line
+    draw.line([(86, 256), (86, 807)], fill=(136, 162, 0), width=2)
+
     # --- 2. Text Description 1 ---
     text1_box = (87, 900, 677, 1100)
     text1 = f"{name}总讲{core_keyword}"
     color1 = (136, 162, 0)
-    draw_text_in_box(draw, text1_box, text1, font, color1)
+    draw_text_in_box(draw, text1_box, text1, title_font, color1) # Use title_font
 
     # --- 3. Text Description 2 ---
-    text2_box = (87, 1200, 677, 1308)
     text2 = f"一起共同用{core_keyword}建设高效组织"
     color2 = (191, 98, 113)
-    draw_text_in_box(draw, text2_box, text2, font, color2)
+    # Position left-aligned below the '关注我' area
+    draw.text((87, 1050), text2, font=body_font, fill=color2)
 
     base.save(output_path)
     print(f"Generated back cover: {output_path}")

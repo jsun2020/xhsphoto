@@ -114,3 +114,19 @@
     *   **Analysis:** Acknowledged the user's rollback and the previous incorrect implementation for the back cover.
     *   **Fix (Layering & Text):** Re-implemented the `create_back_cover` function based on new, precise instructions. The new logic correctly layers the two portraits and the color bar. A new helper function, `draw_text_in_box`, was created to properly center the two text descriptions within their specified bounding boxes.
 * **Result:** The back cover generation logic now perfectly matches the user's detailed design specifications, including the image overlaps and centered text. The code is cleaner and more accurate.
+
+**Timestamp: 2025-09-26 14:00:00**
+* **User Prompt:** "OK,I adjust the sets of coordinates,- Second image: (86, 291, 726, 807) and dark green color bar (86,256,726,291) - line start point(86,256) to end point(86,807)Please modify and add this line as a supplement, otherwise the picture will look bad without a border,thanks"
+* **Gemini Action:**
+    *   **Analysis:** The user requested final adjustments to the back cover layout.
+    *   **Fix (Coordinates):** Updated the coordinates for the second portrait and the color bar in the `create_back_cover` function.
+    *   **Fix (Border):** Added a 2-pixel wide vertical line on the left edge of the photo composition to act as a visual border, using the same dark green color as the color bar.
+* **Result:** The back cover layout is now finalized with the specified coordinates and a new supplementary border line.
+
+**Timestamp: 2025-09-26 15:00:00**
+* **User Prompt:** "Please look at the picture:C:\Users\back_cover_issue_1.png. Adjust the font size of the text in red circle 1 to be the same as the title on the first page. Move the text in red circle 2 to "关注我", and left-align the text "一起共同用{Core Keyword}建设高效组织" with "关注我",Please do not affect other unrelated modules.Please think carefully to ensure perfect implementation of my requirements. Thanks."
+* **Gemini Action:**
+    *   **Analysis:** The user requested final adjustments to the text on the back cover.
+    *   **Fix (Font Size):** Changed the font for the first text block (`{Name}总讲{Core Keyword}`) to use `TITLE_FONT_SIZE` (68) to match the cover page title.
+    *   **Fix (Text Position):** Removed the centering logic for the second text block. It is now explicitly left-aligned at x=87 and its vertical position has been adjusted to appear correctly below the "关注我" text which is part of the template.
+* **Result:** The text on the back cover is now styled and positioned according to the user's latest specifications.
