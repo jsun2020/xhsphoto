@@ -130,3 +130,10 @@
     *   **Fix (Font Size):** Changed the font for the first text block (`{Name}总讲{Core Keyword}`) to use `TITLE_FONT_SIZE` (68) to match the cover page title.
     *   **Fix (Text Position):** Removed the centering logic for the second text block. It is now explicitly left-aligned at x=87 and its vertical position has been adjusted to appear correctly below the "关注我" text which is part of the template.
 * **Result:** The text on the back cover is now styled and positioned according to the user's latest specifications.
+
+**Timestamp: 2025-09-26 16:00:00**
+* **User Prompt:** "I change the back cover page size to 768*1185,so the coordinates I adjust:1. Text description 1: ...text box top-left (x, y) and bottom-right (x, y) values (87, 885, 677, 1000). 2. Text description 2: ...text box top-left (x, y) and bottom-right (x, y) values (87, 1096, 677, 1156).thanks"
+* **Gemini Action:**
+    *   **Analysis:** The user provided new coordinates for the text boxes on the back cover to accommodate a new page size.
+    *   **Fix (Coordinates):** Updated the `create_back_cover` function in `image_generator.py`. The bounding box for the first text description was updated. For the second text description, the logic was updated to use the top-left coordinate `(87, 1096)` of the new bounding box as its drawing origin, preserving the requested left-alignment.
+* **Result:** The text elements on the back cover are now positioned according to the new coordinates.

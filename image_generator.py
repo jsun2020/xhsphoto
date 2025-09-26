@@ -284,7 +284,7 @@ def create_back_cover(name, core_keyword, character_portrait_path, template_path
     draw.line([(86, 256), (86, 807)], fill=(136, 162, 0), width=2)
 
     # --- 2. Text Description 1 ---
-    text1_box = (87, 900, 677, 1100)
+    text1_box = (87, 885, 677, 1000) # User updated
     text1 = f"{name}总讲{core_keyword}"
     color1 = (136, 162, 0)
     draw_text_in_box(draw, text1_box, text1, title_font, color1) # Use title_font
@@ -292,8 +292,8 @@ def create_back_cover(name, core_keyword, character_portrait_path, template_path
     # --- 3. Text Description 2 ---
     text2 = f"一起共同用{core_keyword}建设高效组织"
     color2 = (191, 98, 113)
-    # Position left-aligned below the '关注我' area
-    draw.text((87, 1050), text2, font=body_font, fill=color2)
+    # Position left-aligned at the top of the new bounding box.
+    draw.text((87, 1096), text2, font=body_font, fill=color2)
 
     base.save(output_path)
     print(f"Generated back cover: {output_path}")
