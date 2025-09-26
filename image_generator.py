@@ -234,32 +234,40 @@ def create_body_page(text, template_path, output_path):
     base.save(output_path)
     print(f"Generated: {output_path}")
 
-def create_back_cover(name, core_keyword, background_image_path, person_image_path, template_path, output_path):
-    """Generates the back cover with a background image and an overlapping person portrait."""
+def create_back_cover(name, core_keyword, character_portrait_path, template_path, output_path):
+    """Generates the back cover with a masked, overlapping portrait effect."""
     base = Image.open(template_path).convert('RGBA')
+    portrait = Image.open(character_portrait_path).convert('RGBA')
     draw = ImageDraw.Draw(base)
 
-    # Create a new transparent canvas to composite the images on
-    img_canvas = Image.new('RGBA', base.size, (0, 0, 0, 0))
+    # Create a transparent canvas to perform the image composition.
+    canvas = Image.new('RGBA', base.size, (0, 0, 0, 0))
 
-    # --- Image 1 (Background) ---
-    # This image is pasted first and will be the bottom layer.
-    background = Image.open(background_image_path).convert('RGBA')
-    coords1 = (39, 225, 677, 734)
+    # Define coordinates for the two overlapping images.
+    coords1 = (39, 225, 677, 734)  # Bottom layer
+    coords2 = (92, 296, 723, 807)  # Top layer
+
     size1 = (coords1[2] - coords1[0], coords1[3] - coords1[1])
-    background_resized = background.resize(size1, Image.LANCZOS)
-    img_canvas.paste(background_resized, (coords1[0], coords1[1]))
-
-    # --- Image 2 (Person portrait, overlapping) ---
-    # This image is pasted second, appearing on top of the background.
-    person = Image.open(person_image_path).convert('RGBA')
-    coords2 = (92, 296, 723, 807)
     size2 = (coords2[2] - coords2[0], coords2[3] - coords2[1])
-    person_resized = person.resize(size2, Image.LANCZOS)
-    img_canvas.paste(person_resized, (coords2[0], coords2[1]), person_resized)
 
-    # Paste the composited canvas onto the main template
-    base.paste(img_canvas, (0, 0), img_canvas)
+    portrait1 = portrait.resize(size1, Image.LANCZOS)
+    portrait2 = portrait.resize(size2, Image.LANCZOS)
+
+    # 1. Paste the bottom layer onto the canvas.
+    canvas.paste(portrait1, coords1, portrait1)
+
+    # 2. Create a "hole" in the bottom layer where the top layer will be.
+    # This is done by pasting a transparent box using the top layer's alpha as a mask.
+    hole_mask = portrait2.getchannel('A')
+    transparent_filler = Image.new('RGBA', size2, (0, 0, 0, 0))
+    canvas.paste(transparent_filler, coords2, mask=hole_mask)
+
+    # 3. Paste the top layer into the hole.
+    canvas.paste(portrait2, coords2, portrait2)
+
+    # 4. Paste the final composited canvas onto the base template.
+    # This preserves the original frames from the template.
+    base.paste(canvas, (0, 0), canvas)
 
     # --- Text ---
     font = ImageFont.truetype(FONT_PATH, BODY_FONT_SIZE)
@@ -279,7 +287,7 @@ def create_back_cover(name, core_keyword, background_image_path, person_image_pa
     text2_bbox = draw.textbbox((0, 0), text2, font=font)
     text2_width = text2_bbox[2] - text2_bbox[0]
     text2_pos_x = (base.width - text2_width) / 2
-    # Adjusted Y position to place it further down, below the assumed position of "关注我"
+    # Using the previously determined Y position for the second text line.
     text2_pos_y = text1_pos_y + (text1_bbox[3] - text1_bbox[1]) + 80 
     draw.text((text2_pos_x, text2_pos_y), text2, font=font, fill=color2)
 

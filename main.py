@@ -82,8 +82,7 @@ def main():
     create_back_cover(
         name=config['name'],
         core_keyword=config['core_keyword'],
-        background_image_path=os.path.join(output_dir, 'sop_1.png'), # Use cover as background
-        person_image_path=config['character_portrait_path'], # Use configured portrait for person
+        character_portrait_path=config['character_portrait_path'],
         template_path=back_cover_template_path,
         output_path=os.path.join(output_dir, f'sop_{len(pages) + 2}.png')
     )
