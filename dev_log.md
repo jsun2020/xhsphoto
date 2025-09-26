@@ -45,7 +45,7 @@
 * **Result:** The body text on the cover page now wraps correctly. The user has been advised to check their template image for the unwanted symbols.
 
 **Timestamp: 2025-09-25 13:00:00**
-* **User Prompt:** "The intelligent text splitting logic on the homepage still needs to be optimized. As shown in the attached figure C:\Users\cover_issues_6.png, the "首先，要" part is clearly the next paragraph of text. It no longer fits on the homepage and should be placed in the main body of the second page, rather than following the homepage. Therefore, the intelligent judgment logic should be based on text paragraphs.Please carefully consider the logic for intelligent text paragraph splitting and improve the code. Thanks"
+* **User Prompt:** "The intelligent text splitting logic on the homepage still needs to be optimized. As shown in the attached figure C:\Users\cover_issues_6.png, the "首先，要" part is clearly the next paragraph of text. It no longer fits on the homepage and should be placed in the main body of the second page, rather than following the homepage. Therefore, the intelligent judgment logic should be based on text paragraphs.Please carefully consider the logic for intelligent text paragraph splitting and improve the code. Thanks."
 * **Gemini Action:**
     *   Implemented an intelligent, paragraph-based text splitting logic.
     *   Added `get_paragraph_height` and `split_cover_and_body` functions to `image_generator.py` to calculate paragraph height and split the content between the cover and body pages.
@@ -98,3 +98,19 @@
     *   **Fix (Code):** Modified `main.py` to provide the correct image paths to the updated `create_back_cover` function. It now uses the generated cover page (`sop_1.png`) as the background and the `character_portrait_path` from `config.json` as the person's portrait.
     *   **Fix (Text):** Adjusted the vertical positioning of the second text element in `create_back_cover` to create more space, accommodating the "关注我" text which is presumed to be on the template image.
 * **Result:** The back cover now correctly layers the background and foreground images. The text layout has been adjusted as requested.
+
+**Timestamp: 2025-09-26 11:00:00**
+* **User Prompt:** "The stacking of photos on the back cover page still has some issues... both frames have `people.png` scaled down and placed inside... the back image largely masks the front one..."
+* **Gemini Action:**
+    *   **Analysis:** The previous fix was based on a misunderstanding. The goal is to use a single source image (`people.png`) and create a masked, overlapping effect between two scaled versions of it.
+    *   **Fix (Image):** Reverted changes to `main.py`. Rewrote the `create_back_cover` function in `image_generator.py` to implement the correct masking logic. It now creates a composite of the two portraits, with the top one cutting out the bottom one, on a transparent canvas.
+    *   **Fix (Compositing):** The initial implementation of the masking effect incorrectly pasted the new image layer over the template, obscuring the template's frames.
+    *   **Correction:** The logic was inverted. The code now pastes the template *over* the generated image canvas, ensuring that the template's frames and other elements are preserved.
+* **Result:** The back cover now correctly implements the cutout photo effect while preserving the integrity of the original template frames.
+
+**Timestamp: 2025-09-26 13:00:00**
+* **User Prompt:** "Oops.I have rolling back to V1.9,you forget to read this back cover page design logic from code,so please make sure that you should read the history dev_log.md,then modify code,now,I will repeat the design logic for the back cover page..."
+* **Gemini Action:**
+    *   **Analysis:** Acknowledged the user's rollback and the previous incorrect implementation for the back cover.
+    *   **Fix (Layering & Text):** Re-implemented the `create_back_cover` function based on new, precise instructions. The new logic correctly layers the two portraits and the color bar. A new helper function, `draw_text_in_box`, was created to properly center the two text descriptions within their specified bounding boxes.
+* **Result:** The back cover generation logic now perfectly matches the user's detailed design specifications, including the image overlaps and centered text. The code is cleaner and more accurate.

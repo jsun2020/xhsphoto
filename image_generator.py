@@ -234,62 +234,60 @@ def create_body_page(text, template_path, output_path):
     base.save(output_path)
     print(f"Generated: {output_path}")
 
-def create_back_cover(name, core_keyword, character_portrait_path, template_path, output_path):
-    """Generates the back cover with a masked, overlapping portrait effect."""
-    base = Image.open(template_path).convert('RGBA')
-    portrait = Image.open(character_portrait_path).convert('RGBA')
-    draw = ImageDraw.Draw(base)
-
-    # Create a transparent canvas to perform the image composition.
-    canvas = Image.new('RGBA', base.size, (0, 0, 0, 0))
-
-    # Define coordinates for the two overlapping images.
-    coords1 = (39, 225, 677, 734)  # Bottom layer
-    coords2 = (92, 296, 723, 807)  # Top layer
-
-    size1 = (coords1[2] - coords1[0], coords1[3] - coords1[1])
-    size2 = (coords2[2] - coords2[0], coords2[3] - coords2[1])
-
-    portrait1 = portrait.resize(size1, Image.LANCZOS)
-    portrait2 = portrait.resize(size2, Image.LANCZOS)
-
-    # 1. Paste the bottom layer onto the canvas.
-    canvas.paste(portrait1, coords1, portrait1)
-
-    # 2. Create a "hole" in the bottom layer where the top layer will be.
-    # This is done by pasting a transparent box using the top layer's alpha as a mask.
-    hole_mask = portrait2.getchannel('A')
-    transparent_filler = Image.new('RGBA', size2, (0, 0, 0, 0))
-    canvas.paste(transparent_filler, coords2, mask=hole_mask)
-
-    # 3. Paste the top layer into the hole.
-    canvas.paste(portrait2, coords2, portrait2)
-
-    # 4. Paste the final composited canvas onto the base template.
-    # This preserves the original frames from the template.
-    base.paste(canvas, (0, 0), canvas)
-
-    # --- Text ---
-    font = ImageFont.truetype(FONT_PATH, BODY_FONT_SIZE)
+def draw_text_in_box(draw, box, text, font, fill):
+    """Draws text horizontally and vertically centered in a given bounding box."""
+    text_bbox = font.getbbox(text)
+    text_width = text_bbox[2] - text_bbox[0]
+    text_height = text_bbox[3] - text_bbox[1]
     
-    # Text 1: "{Name}总讲{Core Keyword}"
+    box_width = box[2] - box[0]
+    box_height = box[3] - box[1]
+    
+    x = box[0] + (box_width - text_width) / 2
+    y = box[1] + (box_height - text_height) / 2 - text_bbox[1] # Adjust for font descent
+    
+    draw.text((x, y), text, font=font, fill=fill)
+
+def create_back_cover(name, core_keyword, character_portrait_path, template_path, output_path):
+    """Generates the back cover with precise overlapping images and centered text."""
+    base = Image.open(template_path).convert('RGBA')
+    portrait_img = Image.open(character_portrait_path).convert('RGBA')
+    draw = ImageDraw.Draw(base)
+    font = ImageFont.truetype(FONT_PATH, BODY_FONT_SIZE)
+
+    # --- 1. Image Logic ---
+    # Define coordinates
+    coords1 = (39, 225, 677, 734)
+    coords2 = (92, 296, 723, 807)
+    color_bar_coords = (92, 256, 723, 292)
+
+    # Resize portraits
+    size1 = (coords1[2] - coords1[0], coords1[3] - coords1[1])
+    portrait1 = portrait_img.resize(size1, Image.LANCZOS)
+
+    size2 = (coords2[2] - coords2[0], coords2[3] - coords2[1])
+    portrait2 = portrait_img.resize(size2, Image.LANCZOS)
+
+    # Paste first (bottom) image
+    base.paste(portrait1, (coords1[0], coords1[1]), portrait1)
+    
+    # Draw the dark green color bar
+    draw.rectangle(color_bar_coords, fill=(136, 162, 0))
+
+    # Paste second (top) image, which will correctly overlap the color bar
+    base.paste(portrait2, (coords2[0], coords2[1]), portrait2)
+
+    # --- 2. Text Description 1 ---
+    text1_box = (87, 900, 677, 1100)
     text1 = f"{name}总讲{core_keyword}"
     color1 = (136, 162, 0)
-    text1_bbox = draw.textbbox((0, 0), text1, font=font)
-    text1_width = text1_bbox[2] - text1_bbox[0]
-    text1_pos_x = (base.width - text1_width) / 2
-    text1_pos_y = 900 # Estimated Y position
-    draw.text((text1_pos_x, text1_pos_y), text1, font=font, fill=color1)
+    draw_text_in_box(draw, text1_box, text1, font, color1)
 
-    # Text 2: "一起共同用{Core Keyword}建设高效组织"
+    # --- 3. Text Description 2 ---
+    text2_box = (87, 1200, 677, 1308)
     text2 = f"一起共同用{core_keyword}建设高效组织"
     color2 = (191, 98, 113)
-    text2_bbox = draw.textbbox((0, 0), text2, font=font)
-    text2_width = text2_bbox[2] - text2_bbox[0]
-    text2_pos_x = (base.width - text2_width) / 2
-    # Using the previously determined Y position for the second text line.
-    text2_pos_y = text1_pos_y + (text1_bbox[3] - text1_bbox[1]) + 80 
-    draw.text((text2_pos_x, text2_pos_y), text2, font=font, fill=color2)
+    draw_text_in_box(draw, text2_box, text2, font, color2)
 
     base.save(output_path)
     print(f"Generated back cover: {output_path}")
