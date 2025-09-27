@@ -62,43 +62,63 @@ def wrap_text_char_by_char(text, font, max_width):
 
 def draw_styled_and_justified_text(draw, pos, text, font, bold_font, max_width, default_fill="#333333"):
     """
-    Draws text with justification and handles styling tags, word wrapping, and typographic rules.
+    绘制带样式的文本，支持两端对齐、加粗、红色高亮等样式
     """
     # 获取实际行高
-    line_height = get_actual_line_height(font)
+    bbox = font.getbbox("国")
+    char_height = bbox[3] - bbox[1]
+    line_height = char_height + 16  # LINE_SPACING = 16
     
-    # --- 1. Tokenize Text --- 
-    if text.startswith('<VIEWPOINT>'):
-        text = text[len('<VIEWPOINT>'):]
-
-    # 保留原始换行符
-    tokens = re.split(r'(SOP|<RED>|</RED>|<BOLD>|</BOLD>|<VIEWPOINT>|</VIEWPOINT>|\n)', text)
-    
+    # --- 1. 解析样式标签 ---
     styled_tokens = []
+    current_pos = 0
     is_red = False
     is_bold = False
-
-    for token in tokens:
-        if not token: continue
-        if token == '<RED>': is_red = True; continue
-        elif token == '</RED>': is_red = False; continue
-        elif token == '<BOLD>': is_bold = True; continue
-        elif token == '</BOLD>': is_bold = False; continue
-        elif token == '<VIEWPOINT>': styled_tokens.append(('<VIEWPOINT>', False, False)); continue
-        elif token == '</VIEWPOINT>': continue
-        elif token == '\n': styled_tokens.append(('\n', False, False)); continue
-
-        if token == 'SOP':
-            styled_tokens.append((token, is_bold, is_red))
+    
+    # 预处理VIEWPOINT标签，确保前面有换行
+    if '<VIEWPOINT>' in text and not '\n<VIEWPOINT>' in text:
+        text = text.replace('<VIEWPOINT>', '\n<VIEWPOINT>')
+    
+    text_len = len(text)
+    
+    while current_pos < text_len:
+        # 检查各种标签
+        remaining = text[current_pos:]
+        
+        if remaining.startswith('<RED>'):
+            is_red = True
+            current_pos += 5
+        elif remaining.startswith('</RED>'):
+            is_red = False
+            current_pos += 6
+        elif remaining.startswith('<BOLD>'):
+            is_bold = True
+            current_pos += 6
+        elif remaining.startswith('</BOLD>'):
+            is_bold = False
+            current_pos += 7
+        elif remaining.startswith('<VIEWPOINT>'):
+            styled_tokens.append(('<VIEWPOINT>', False, False))
+            current_pos += 11
+        elif remaining.startswith('</VIEWPOINT>'):
+            current_pos += 12
+        elif remaining.startswith('SOP'):
+            # SOP 总是加粗
+            styled_tokens.append(('SOP', True, is_red))
+            current_pos += 3
+        elif text[current_pos] == '\n':
+            styled_tokens.append(('\n', False, False))
+            current_pos += 1
         else:
-            for char in token:
-                styled_tokens.append((char, is_bold, is_red))
-
-    # --- 2. Line Wrapping --- 
+            # 普通字符
+            styled_tokens.append((text[current_pos], is_bold, is_red))
+            current_pos += 1
+    
+    # --- 2. 分行处理 ---
     lines = []
     current_line = []
     current_width = 0
-
+    
     for token, bold, red in styled_tokens:
         if token == '\n' or token == '<VIEWPOINT>':
             if current_line:
@@ -107,10 +127,11 @@ def draw_styled_and_justified_text(draw, pos, text, font, bold_font, max_width, 
             current_line = []
             current_width = 0
             continue
-
+        
         current_font = bold_font if bold else font
-        token_width = current_font.getbbox(token)[2]
-
+        token_width = current_font.getbbox(token)[2] if token else 0
+        
+        # 检查是否需要换行
         if current_width + token_width > max_width and current_line:
             lines.append(current_line)
             current_line = [(token, bold, red)]
@@ -121,56 +142,85 @@ def draw_styled_and_justified_text(draw, pos, text, font, bold_font, max_width, 
     
     if current_line:
         lines.append(current_line)
-
-    # --- 3. Typographic Corrections (保持不变) --- 
-    punctuation = ('.', ',', '。', '，', '!', '?', '！', '？', ':', '：')
+    
+    # --- 3. 处理标点符号不能在行首的规则 ---
+    punctuation = ('。', '，', '、', '！', '？', '：', '；', '.', ',', '!', '?', ':', ';', '）', ')', '」', '"')
+    opening_punct = ('（', '(', '「', '"', '"')
+    
     corrected_lines = []
+    
     for i, line in enumerate(lines):
+        # 跳过特殊行
         if line and line[0][0] in ('\n', '<VIEWPOINT>'):
             corrected_lines.append(line)
             continue
         
-        # 标点符号不能出现在行首
-        if i > 0 and line and line[0][0] in punctuation:
-            if corrected_lines:
-                for j in range(len(corrected_lines) - 1, -1, -1):
-                    if corrected_lines[j] and corrected_lines[j][0][0] not in ('\n', '<VIEWPOINT>'):
-                        corrected_lines[j].append(line.pop(0))
+        # 检查行首是否为标点
+        while line and line[0][0] in punctuation:
+            # 将标点移到上一行末尾
+            moved = False
+            for j in range(len(corrected_lines) - 1, -1, -1):
+                if corrected_lines[j] and corrected_lines[j][0][0] not in ('\n', '<VIEWPOINT>'):
+                    corrected_lines[j].append(line.pop(0))
+                    moved = True
+                    break
+            if not moved:
+                break  # 无法移动，保持原样
+        
+        # 检查行尾是否为开启标点
+        if corrected_lines and line:
+            last_line = corrected_lines[-1]
+            if last_line and last_line[0][0] not in ('\n', '<VIEWPOINT>'):
+                while last_line and last_line[-1][0] in opening_punct and line:
+                    # 将开启标点后的字符移到同一行
+                    last_line.append(line.pop(0))
+                    if not line:
                         break
-        if line:
+        
+        if line:  # 只添加非空行
             corrected_lines.append(line)
-
-    # --- 4. Drawing Logic --- 
+    
+    # --- 4. 绘制文本 ---
     y = pos[1]
-
+    
     for i, line in enumerate(corrected_lines):
-        # 处理段落换行
+        # 处理特殊行
         if line and line[0][0] in ('\n', '<VIEWPOINT>'):
-            y += LINE_SPACING  # 只添加段落间距
+            y += 16  # LINE_SPACING
             continue
-
+        
         x = pos[0]
-        line_width = sum((bold_font if bold else font).getbbox(token)[2] for token, bold, red in line)
-
-        # 计算字符间距（用于两端对齐）
+        
+        # 计算行宽
+        line_width = 0
+        for token, bold, red in line:
+            current_font = bold_font if bold else font
+            line_width += current_font.getbbox(token)[2] if token else 0
+        
+        # 计算字间距（两端对齐）
         space_to_add = 0
-        if i < len(corrected_lines) - 1 and len(line) > 1 and line_width > 0.7 * max_width:
+        if i < len(corrected_lines) - 1 and len(line) > 1:
             next_line = corrected_lines[i + 1] if i + 1 < len(corrected_lines) else None
-            # 不对段落最后一行进行两端对齐
+            # 检查下一行是否是段落结束
             if next_line and next_line[0][0] not in ('\n', '<VIEWPOINT>'):
-                total_space_to_add = max_width - line_width
-                if total_space_to_add > 0:
-                    space_to_add = total_space_to_add / (len(line) - 1)
+                # 只有当行宽超过70%时才进行两端对齐
+                if line_width > 0.7 * max_width:
+                    total_space = max_width - line_width
+                    if total_space > 0 and total_space < 100:  # 防止间距过大
+                        space_to_add = total_space / (len(line) - 1)
         
         # 绘制每个字符
         for token, bold, red in line:
-            current_font = bold_font if bold else font
-            current_fill = "#FF0000" if red else default_fill
-            draw.text((x, y), token, font=current_font, fill=current_fill)
-            x += current_font.getbbox(token)[2] + space_to_add
+            if token:  # 确保token不为空
+                current_font = bold_font if bold else font
+                current_fill = "#FF0000" if red else default_fill
+                draw.text((x, y), token, font=current_font, fill=current_fill)
+                token_width = current_font.getbbox(token)[2]
+                x += token_width + space_to_add
         
         # 移动到下一行
         y += line_height
+
 def get_text_height(text, font, max_width):
     """计算文本渲染后的实际高度"""
     line_height = get_actual_line_height(font)
@@ -315,24 +365,37 @@ def split_text_into_pages(text, font, text_area_dims):
     return pages
 
 def add_line_breaks_for_rules(text):
-    """在特定关键词前添加换行符"""
-    # 修正正则表达式
+    """
+    在特定关键词和列表项前添加换行符
+    """
+    import re
+    
+    # 保护已有的换行，避免产生多余空行
+    text = re.sub(r'\n+', '\n', text)
+    
+    # 定义需要在前面加换行的模式
     patterns = [
-        (r'(?<=[。！？])\s*(?=首先[，、])', '\n'),  # 首先前换行
-        (r'(?<=[。！？])\s*(?=其次[，、])', '\n'),  # 其次前换行
-        (r'(?<=[。！？])\s*(?=然后[，、])', '\n'),  # 然后前换行
-        (r'(?<=[。！？])\s*(?=最后[，、])', '\n'),  # 最后前换行
-        (r'(?<=[。！？])\s*(?=\d+[\.、])', '\n'),   # 数字列表前换行
+        # 数字列表项（1. 2. 3. 等）- 确保前面有句号
+        (r'([。！？])\s*(\d+\.\s*)', r'\1\n\2'),
+        (r'([。！？])\s*(\d+、\s*)', r'\1\n\2'),
+        # 顺序词 - 只在句子结束后
+        (r'([。！？])\s*(首先[，、])', r'\1\n\2'),
+        (r'([。！？])\s*(其次[，、])', r'\1\n\2'),
+        (r'([。！？])\s*(然后[，、])', r'\1\n\2'),
+        (r'([。！？])\s*(最后[，、])', r'\1\n\2'),
     ]
     
-    processed_text = text
+    result = text
     for pattern, replacement in patterns:
-        processed_text = re.sub(pattern, replacement, processed_text)
+        result = re.sub(pattern, replacement, result)
     
-    # 清理多余的空行
-    processed_text = re.sub(r'\n\n+', '\n', processed_text)
+    # 清理多余的空白
+    result = re.sub(r'\n\s+', '\n', result)  # 删除换行后的空格
+    result = re.sub(r'^\n+', '', result)     # 删除开头的空行
+    result = re.sub(r'\n+$', '', result)     # 删除结尾的空行
+    result = re.sub(r'\n{3,}', '\n\n', result)  # 最多两个连续换行
     
-    return processed_text.strip()
+    return result.strip()
 
 def create_cover(title, cover_body_text, template_path, avatar_path, output_path):
     base = Image.open(template_path).convert('RGBA')

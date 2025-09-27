@@ -1,5 +1,6 @@
 import os
 import json
+import shutil
 from image_generator import (
     create_cover,
     create_body_page,
@@ -15,45 +16,84 @@ from image_generator import (
 from PIL import ImageFont
 from llm_handler import get_styled_text_data
 
-def read_content(file_path='测试文本.txt'):
+def read_content(file_path='content.txt'):
     """读取文本内容"""
     with open(file_path, 'r', encoding='utf-8') as f:
         return f.read()
 
 def apply_styling_markup(text, golden_sentences, bold_phrases, viewpoint_statements):
-    """应用样式标记到文本"""
-    # 先应用viewpoint标签（因为它们需要换行）
+    """
+    应用样式标记到文本（安全版本）
+    """
+    if not text:
+        return text
+    
+    result = text
+    
+    # 1. 应用viewpoint标签（需要换行）
     for sentence in viewpoint_statements:
-        if sentence in text:
-            # 在viewpoint语句前添加换行
-            text = text.replace(sentence, f"\n<VIEWPOINT>{sentence}</VIEWPOINT>")
+        if sentence and sentence in result:
+            # 确保不重复标记
+            if f"<VIEWPOINT>{sentence}</VIEWPOINT>" not in result:
+                result = result.replace(sentence, f"<VIEWPOINT>{sentence}</VIEWPOINT>")
     
-    # 应用bold标签
+    # 2. 应用bold标签（对短语）
     for phrase in bold_phrases:
-        if phrase in text and f"<BOLD>{phrase}</BOLD>" not in text:
-            text = text.replace(phrase, f"<BOLD>{phrase}</BOLD>")
+        if phrase and phrase in result:
+            # 避免重复标记
+            if f"<BOLD>{phrase}</BOLD>" not in result:
+                # 使用更安全的方法检查是否在其他标签内
+                # 临时移除已标记的部分来避免嵌套
+                temp_result = result
+                viewpoint_sections = []
+                
+                # 提取VIEWPOINT部分
+                import re
+                viewpoint_pattern = r'<VIEWPOINT>.*?</VIEWPOINT>'
+                viewpoint_matches = re.findall(viewpoint_pattern, temp_result)
+                
+                # 检查phrase是否在viewpoint部分
+                in_viewpoint = False
+                for match in viewpoint_matches:
+                    if phrase in match:
+                        in_viewpoint = True
+                        break
+                
+                if not in_viewpoint:
+                    result = result.replace(phrase, f"<BOLD>{phrase}</BOLD>")
     
-    # 应用red标签到金句
+    # 3. 应用red标签（对完整句子）
     for sentence in golden_sentences:
-        if sentence in text and f"<RED>{sentence}</RED>" not in text:
-            # 避免标记已经在其他标签内的文本
-            text = text.replace(sentence, f"<RED>{sentence}</RED>")
+        if sentence and sentence in result:
+            # 避免重复标记
+            if f"<RED>{sentence}</RED>" not in result:
+                # 检查是否在其他标签内
+                import re
+                viewpoint_pattern = r'<VIEWPOINT>.*?</VIEWPOINT>'
+                viewpoint_matches = re.findall(viewpoint_pattern, result)
+                
+                in_viewpoint = False
+                for match in viewpoint_matches:
+                    if sentence in match:
+                        in_viewpoint = True
+                        break
+                
+                if not in_viewpoint:
+                    result = result.replace(sentence, f"<RED>{sentence}</RED>")
     
-    return text
+    return result
+
+import shutil
 
 def main():
-    # 加载配置
+    # Load config
     with open('config.json', 'r', encoding='utf-8') as f:
         config = json.load(f)
 
     output_dir = 'output'
-    if not os.path.exists(output_dir):
-        os.makedirs(output_dir)
-    else:
-        # 清理旧文件
-        for file in os.listdir(output_dir):
-            if file.endswith('.png'):
-                os.remove(os.path.join(output_dir, file))
+    if os.path.exists(output_dir):
+        shutil.rmtree(output_dir)
+    os.makedirs(output_dir)
 
     # --- 定义路径 ---
     cover_template_path = 'template/Cover_template.png'
