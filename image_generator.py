@@ -22,14 +22,11 @@ LINE_SPACING = 16
 
 def draw_styled_and_justified_text(draw, pos, text, font, bold_font, max_width, default_fill="#333333"):
     """
-    Draws text with justification and handles styling tags, word wrapping, and typographic rules.
+    Draws text with justification and handles styling tags, word wrapping, and typographic rules with a unified spacing model.
     """
-    # --- 1. Tokenize Text --- 
-    # Handle initial viewpoint tag
-    if text.startswith('<VIEWPOINT>'):
-        text = text[len('<VIEWPOINT>'):]
-
-    tokens = re.split(r'(SOP|<RED>|</RED>|<BOLD>|</BOLD>|<VIEWPOINT>|</VIEWPOINT>)', text)
+    # --- 1. Tokenize Text ---
+    text = text.replace('\n', ' <NEWLINE> ')
+    tokens = re.split(r'(SOP|<RED>|</RED>|<BOLD>|</BOLD>|<VIEWPOINT>|</VIEWPOINT>| <NEWLINE> )|', text)
     
     styled_tokens = []
     is_red = False
@@ -41,8 +38,9 @@ def draw_styled_and_justified_text(draw, pos, text, font, bold_font, max_width, 
         elif token == '</RED>': is_red = False; continue
         elif token == '<BOLD>': is_bold = True; continue
         elif token == '</BOLD>': is_bold = False; continue
-        elif token == '<VIEWPOINT>': styled_tokens.append( ('\n', False, False) ); continue
+        elif token == '<VIEWPOINT>': styled_tokens.append( ('<VIEWPOINT>', False, False) ); continue
         elif token == '</VIEWPOINT>': continue
+        elif token == ' <NEWLINE> ': styled_tokens.append( ('\n', False, False) ); continue
 
         if token == 'SOP':
             styled_tokens.append( (token, is_bold, is_red) )
@@ -50,15 +48,18 @@ def draw_styled_and_justified_text(draw, pos, text, font, bold_font, max_width, 
             for char in token:
                 styled_tokens.append( (char, is_bold, is_red) )
 
-    # --- 2. Line Wrapping --- 
+    # --- 2. Line Wrapping ---
     lines = []
     current_line = []
     current_width = 0
+    if styled_tokens and styled_tokens[0][0] == '<VIEWPOINT>':
+        styled_tokens.pop(0)
+
     for token, bold, red in styled_tokens:
-        if token == '\n':
+        if token == '\n' or token == '<VIEWPOINT>':
             if current_line:
                 lines.append(current_line)
-            lines.append([('\n', False, False)]) # Represent newline as a special line
+            lines.append([(token, False, False)]) # Represent newline/viewpoint as a special line
             current_line = []
             current_width = 0
             continue
@@ -76,37 +77,36 @@ def draw_styled_and_justified_text(draw, pos, text, font, bold_font, max_width, 
     if current_line:
         lines.append(current_line)
 
-    # --- 3. Typographic Corrections --- 
+    # --- 3. Typographic Corrections ---
     punctuation = ('.', ',', '。', '，', '!', '?', '！', '？')
     corrected_lines = []
     for i, line in enumerate(lines):
-        if line and line[0][0] == '\n':
+        if line and line[0][0] in ('\n', '<VIEWPOINT>'):
             corrected_lines.append(line)
             continue
         
         if i > 0 and line and line[0][0] in punctuation:
             if corrected_lines:
-                # Find the last non-newline line to append to
                 for j in range(len(corrected_lines) - 1, -1, -1):
-                    if corrected_lines[j] and corrected_lines[j][0][0] != '\n':
+                    if corrected_lines[j] and corrected_lines[j][0][0] not in ('\n', '<VIEWPOINT>'):
                         corrected_lines[j].append(line.pop(0))
                         break
-        if line: # If line is not empty after moving punctuation
+        if line:
             corrected_lines.append(line)
 
-    # --- 4. Drawing Logic --- 
+    # --- 4. Drawing Logic ---
     y = pos[1]
+    line_height = font.getmetrics()[0] + font.getmetrics()[1] + LINE_SPACING
+
     for i, line in enumerate(corrected_lines):
-        if line and line[0][0] == '\n':
-            y += LINE_SPACING # Correct paragraph spacing
+        if line and line[0][0] in ('\n', '<VIEWPOINT>'):
+            y += line_height
             continue
 
         x = pos[0]
-        line_text = "".join([token for token, _, _ in line])
         line_width = sum((bold_font if bold else font).getbbox(token)[2] for token, bold, red in line)
 
         space_to_add = 0
-        # Justify only if it's not the last line and the line is reasonably full
         if i < len(corrected_lines) - 1 and len(line) > 1 and line_width > 0.7 * max_width:
             total_space_to_add = max_width - line_width
             if total_space_to_add > 0:
@@ -118,7 +118,7 @@ def draw_styled_and_justified_text(draw, pos, text, font, bold_font, max_width, 
             draw.text((x, y), token, font=current_font, fill=current_fill)
             x += current_font.getbbox(token)[2] + space_to_add
         
-        y += font.getmetrics()[0] + font.getmetrics()[1] + LINE_SPACING
+        y += line_height
 
 def wrap_text_char_by_char(text, font, max_width):
     """Wraps text to fit into the max_width, character by character."""
@@ -134,16 +134,20 @@ def wrap_text_char_by_char(text, font, max_width):
     return lines
 
 def get_paragraph_height(paragraph, font, max_width):
-    """Calculates the height of a paragraph after wrapping."""
+    """Calculates the height of a paragraph after wrapping, consistent with the drawing logic."""
     lines = wrap_text_char_by_char(paragraph, font, max_width)
     if not lines:
         return 0
-    
-    line_heights = [font.getbbox(line)[3] - font.getbbox(line)[1] for line in lines]
-    total_text_height = sum(line_heights)
-    total_spacing = (len(lines) - 1) * LINE_SPACING
-    
-    return total_text_height + total_spacing
+    line_height = font.getmetrics()[0] + font.getmetrics()[1] + LINE_SPACING
+    return len(lines) * line_height
+
+def get_sentence_height(sentence, font, max_width):
+    """Calculates the height of a sentence after wrapping, consistent with the drawing logic."""
+    lines = wrap_text_char_by_char(sentence, font, max_width)
+    if not lines:
+        return 0
+    line_height = font.getmetrics()[0] + font.getmetrics()[1] + LINE_SPACING
+    return len(lines) * line_height
 
 def split_cover_and_body(all_body_paragraphs, font, text_area_dims):
     max_width, max_height = text_area_dims
@@ -151,7 +155,6 @@ def split_cover_and_body(all_body_paragraphs, font, text_area_dims):
     remaining_paragraphs = []
     current_height = 0
 
-    # Try to fit whole paragraphs first
     for i, paragraph in enumerate(all_body_paragraphs):
         paragraph_height = get_paragraph_height(paragraph, font, max_width)
         if current_height + paragraph_height <= max_height:
@@ -160,16 +163,12 @@ def split_cover_and_body(all_body_paragraphs, font, text_area_dims):
         else:
             remaining_paragraphs = all_body_paragraphs[i:]
             break
-    else: # This 'else' belongs to the 'for' loop, it executes if the loop completes without break
+    else:
         remaining_paragraphs = []
 
-    # If whole paragraphs were found, return them
     if cover_paragraphs:
         return "\n".join(cover_paragraphs), "\n".join(remaining_paragraphs)
 
-    # --- Fallback logic ---
-    # If no whole paragraphs fit, fill the cover with sentences from the beginning of the text.
-    
     full_text = "\n".join(all_body_paragraphs)
     sentences = split_into_sentences(full_text)
     
@@ -182,26 +181,20 @@ def split_cover_and_body(all_body_paragraphs, font, text_area_dims):
             cover_sentences.append(sentence)
             current_height += sentence_height
         else:
-            # The rest of the sentences form the remaining text
             remaining_text = "".join(sentences[i:])
             return "".join(cover_sentences), remaining_text
             
-    # If all sentences fit on the cover
     return "".join(cover_sentences), ""
-
 
 def split_into_sentences(text):
     """Splits text into sentences, keeping the delimiters and ensuring no text is lost."""
     if not text:
         return []
-    # Split by sentence-ending punctuation, keeping the delimiter
     parts = re.split(r'([。！？.?!])', text)
     
-    # If the text ends with a delimiter, the last element will be an empty string
     if parts[-1] == '':
         parts.pop()
         
-    # Re-join the text parts with their delimiters
     sentences = []
     for i in range(0, len(parts), 2):
         sentence = parts[i]
@@ -211,18 +204,6 @@ def split_into_sentences(text):
             sentences.append(sentence)
             
     return sentences
-
-def get_sentence_height(sentence, font, max_width):
-    """Calculates the height of a sentence after wrapping."""
-    lines = wrap_text_char_by_char(sentence, font, max_width)
-    if not lines:
-        return 0
-
-    line_heights = [font.getbbox(line)[3] - font.getbbox(line)[1] for line in lines]
-    total_text_height = sum(line_heights)
-    total_spacing = (len(lines) - 1) * LINE_SPACING
-    
-    return total_text_height + total_spacing
 
 def split_text_into_pages(text, font, text_area_dims):
     """Splits text into pages, respecting sentence boundaries."""
@@ -274,7 +255,6 @@ def create_cover(title, cover_body_text, template_path, avatar_path, output_path
 def add_line_breaks_for_rules(text):
     """Adds newline characters before specific keywords and list items for formatting."""
     import re
-    # This pattern now uses a negative lookbehind `(?<!\S)` to ensure the marker is at the beginning of a line (not preceded by any non-whitespace character).
     pattern = re.compile(r'(?<!\S)((?:首先|其次|然后|最后)，?|\d+\.\s?|[一二三四五六七八九十]+、)\s*')
     processed_text = pattern.sub(r'\n\1 ', text)
     return processed_text.lstrip()
