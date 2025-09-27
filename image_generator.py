@@ -18,7 +18,7 @@ if not os.path.exists(BOLD_FONT_PATH):
 
 TITLE_FONT_SIZE = 68
 BODY_FONT_SIZE = 32
-LINE_SPACING = 24
+LINE_SPACING = 16
 
 def draw_styled_and_justified_text(draw, pos, text, font, bold_font, max_width, default_fill="#333333"):
     """
