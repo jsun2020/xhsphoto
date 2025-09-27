@@ -57,9 +57,6 @@ class XHSTemplateGenerator:
         # Special handling for SOP keyword
         html_text = re.sub(r'\bSOP\b', '<span class="sop">SOP</span>', html_text)
         
-        # Convert newlines to spaces to create a single flowing text block
-        html_text = html_text.replace('\n', ' ')
-        
         return html_text
 
     def generate_cover_html(self, title, body_text, avatar_path, golden_sentences=[], bold_phrases=[], viewpoint_statements=[]):
@@ -138,6 +135,7 @@ class XHSTemplateGenerator:
                     line-height: 54px;
                     text-align: justify;
                     letter-spacing: 0.5px;
+                    white-space: pre-wrap; /* Respect newlines from text processing */
                 }
                 
                 /* Red circles for numbered items */
@@ -215,7 +213,7 @@ class XHSTemplateGenerator:
         return template.render(content=processed_text)
 
     def generate_back_cover_html(self, name, keyword, portrait_path):
-        """Generate back cover HTML matching the template with new layout."""
+        """Generate a simplified back cover HTML matching the original design."""
         
         portrait_base64 = self.image_to_base64(portrait_path)
         
@@ -226,75 +224,35 @@ class XHSTemplateGenerator:
             <meta charset="UTF-8">
             <style>
                 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&display=swap');
-                
-                * {
-                    margin: 0;
-                    padding: 0;
-                    box-sizing: border-box;
-                }
-                
+                * { margin: 0; padding: 0; box-sizing: border-box; }
                 body {
                     width: 864px;
-                    height: 1184px; /* Corrected height */
+                    height: 1184px;
                     font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
-                    background: #e8e8d8;
+                    background: #f7f7f7;
                     position: relative;
                 }
-
-                /* New header text, as requested */
-                .header-text {
+                .portrait {
                     position: absolute;
-                    left: 67px;
-                    top: 47px;
-                    width: 633px; /* 700 - 67 */
-                    height: 121px; /* 168 - 47 */
-                    font-weight: bold;
-                    font-size: 48px; /* A reasonable size for the box */
-                    color: rgb(136, 162, 0);
-                    text-align: center;
-                    line-height: 1.5;
+                    top: 225px;
+                    left: 86px;
+                    width: 691px;
+                    height: 582px;
                 }
-                
-                /* Main portrait and text elements, preserved */
-                .portrait-container { position: relative; width: 640px; height: 516px; margin-top: 200px; margin-left: auto; margin-right: auto; }
-                .portrait-frame-back { position: absolute; top: 0; left: -47px; width: 638px; height: 509px; background: white; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
-                .portrait-frame-front { position: absolute; top: 66px; left: 0; width: 640px; height: 516px; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 8px 30px rgba(0,0,0,0.15); }
-                .color-bar { position: absolute; top: 0; left: 0; right: 0; height: 35px; background: #88a200; z-index: 10; }
-                .portrait-img { width: 100%; height: 100%; object-fit: cover; }
-                .vertical-line { position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: #88a200; }
-                .main-text { font-size: 68px; font-weight: 900; color: #88a200; text-align: center; margin-top: 40px; letter-spacing: 2px; }
-                
-                /* New divider line */
-                .divider-line {
+                .main-text {
                     position: absolute;
-                    left: 39px;
-                    top: 975px;
-                    width: 786px; /* 825 - 39 */
-                    height: 2px;
-                    background-color: rgb(196, 194, 181);
+                    top: 885px;
+                    left: 87px;
+                    width: 677px;
+                    font-size: 68px;
+                    font-weight: 900;
+                    color: #88a200;
+                    text-align: left;
                 }
-
-                /* Repositioned "Follow me" text */
-                .footer-text {
-                    position: absolute;
-                    left: 63px;
-                    top: 975px;
-                    width: 337px; /* 400 - 63 */
-                    height: 49px; /* 1024 - 975 */
-                    font-size: 28px;
-                    color: #bf6271;
-                    font-weight: 500;
-                    display: flex;
-                    align-items: center; /* Center vertically */
-                }
-
-                /* Repositioned sub-text */
                 .sub-text {
                     position: absolute;
-                    left: 63px;
-                    top: 1024px;
-                    width: 693px; /* 756 - 63 */
-                    height: 101px; /* 1125 - 1024 */
+                    top: 1096px;
+                    left: 87px;
                     font-size: 36px;
                     color: #bf6271;
                     font-weight: 500;
@@ -302,23 +260,8 @@ class XHSTemplateGenerator:
             </style>
         </head>
         <body>
-            <div class="header-text">帮助老板们从 1-10 打造自运转团队</div>
-
-            <div class="portrait-container">
-                <div class="portrait-frame-back"></div>
-                <div class="portrait-frame-front">
-                    <div class="color-bar"></div>
-                    <img src="{{ portrait_data }}" class="portrait-img" alt="Portrait">
-                    <div class="vertical-line"></div>
-                </div>
-            </div>
-            
+            <img src="{{ portrait_data }}" class="portrait" alt="Portrait">
             <div class="main-text">{{ name }}总讲{{ keyword }}</div>
-            
-            <div class="divider-line"></div>
-
-            <div class="footer-text">关注我</div>
-
             <div class="sub-text">一起共同用{{ keyword }}建设高效组织</div>
         </body>
         </html>
