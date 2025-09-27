@@ -19,7 +19,7 @@ class XHSTemplateGenerator:
         
         # Template dimensions from your example
         self.width = 864
-        self.height = 1152
+        self.height = 1184
     
     def image_to_base64(self, image_path):
         """Convert image to base64 for embedding in HTML."""
@@ -57,9 +57,8 @@ class XHSTemplateGenerator:
         # Special handling for SOP keyword
         html_text = re.sub(r'\bSOP\b', '<span class="sop">SOP</span>', html_text)
         
-        # Convert newlines to paragraphs for better flow control
-        paragraphs = html_text.split('\n')
-        html_text = ''.join([f'<p>{p.strip()}</p>' for p in paragraphs if p.strip()])
+        # Convert newlines to spaces to create a single flowing text block
+        html_text = html_text.replace('\n', ' ')
         
         return html_text
 
@@ -70,7 +69,7 @@ class XHSTemplateGenerator:
         <!DOCTYPE html><html><head><meta charset="UTF-8"><style>
             @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&display=swap');
             * { margin: 0; padding: 0; box-sizing: border-box; }
-            body { width: 864px; height: 1152px; font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif; background: white; position: relative; overflow: hidden; }
+            body { width: 864px; height: 1184px; font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif; background: white; position: relative; overflow: hidden; }
             .gradient-header { position: absolute; top: 0; left: 0; right: 0; height: 350px; background: linear-gradient(180deg, #a8d8d0 0%, rgba(245, 163, 163, 0.8) 100%); z-index: 0; }
             .avatar-container { position: absolute; top: 205px; left: 75px; width: 245px; height: 245px; border-radius: 20px; overflow: hidden; background: #f5f5f5; z-index: 10; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
             .avatar-img { width: 100%; height: 100%; object-fit: cover; }
@@ -84,14 +83,14 @@ class XHSTemplateGenerator:
                 }
                 .comment-section {
                     position: absolute;
-                    bottom: 40px;
-                    right: 60px;
-                    width: 750px; /* Match body text width */
+                    left: 57px;
+                    top: 723px;
+                    width: 753px;
+                    height: 48px;
                     font-size: 24px;
                     color: #999999;
                     display: flex;
                     align-items: center;
-                    justify-content: flex-end; /* Align to the right */
                     gap: 10px;
                 }
             .comment-icon { width: 24px; height: 24px; fill: #999999; }
@@ -124,13 +123,7 @@ class XHSTemplateGenerator:
                     box-sizing: border-box;
                 }
                 
-                body {
-                    width: 864px;
-                    height: 1152px;
-                    font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
-                    background: white;
-                    position: relative;
-                }
+            body { width: 864px; height: 1184px; font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif; background: white; position: relative; }
                 
                 .container {
                     padding: 80px;
@@ -222,7 +215,7 @@ class XHSTemplateGenerator:
         return template.render(content=processed_text)
 
     def generate_back_cover_html(self, name, keyword, portrait_path):
-        """Generate back cover HTML matching the template"""
+        """Generate back cover HTML matching the template with new layout."""
         
         portrait_base64 = self.image_to_base64(portrait_path)
         
@@ -242,102 +235,75 @@ class XHSTemplateGenerator:
                 
                 body {
                     width: 864px;
-                    height: 1152px;
+                    height: 1184px; /* Corrected height */
                     font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
                     background: #e8e8d8;
                     position: relative;
-                    display: flex;
-                    flex-direction: column;
-                    align-items: center;
-                    justify-content: center;
                 }
-                
-                /* Portrait frames */
-                .portrait-container {
-                    position: relative;
-                    width: 640px;
-                    height: 516px;
-                    margin-bottom: 80px;
-                }
-                
-                .portrait-frame-back {
+
+                /* New header text, as requested */
+                .header-text {
                     position: absolute;
-                    top: 0;
-                    left: -47px;
-                    width: 638px;
-                    height: 509px;
-                    background: white;
-                    border-radius: 8px;
-                    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
-                }
-                
-                .portrait-frame-front {
-                    position: absolute;
-                    top: 66px;
-                    left: 0;
-                    width: 640px;
-                    height: 516px;
-                    background: white;
-                    border-radius: 8px;
-                    overflow: hidden;
-                    box-shadow: 0 8px 30px rgba(0,0,0,0.15);
-                }
-                
-                .color-bar {
-                    position: absolute;
-                    top: 0;
-                    left: 0;
-                    right: 0;
-                    height: 35px;
-                    background: #88a200;
-                    z-index: 10;
-                }
-                
-                .portrait-img {
-                    width: 100%;
-                    height: 100%;
-                    object-fit: cover;
-                }
-                
-                /* Vertical line accent */
-                .vertical-line {
-                    position: absolute;
-                    left: 0;
-                    top: 0;
-                    bottom: 0;
-                    width: 2px;
-                    background: #88a200;
-                }
-                
-                /* Text sections */
-                .main-text {
-                    font-size: 68px;
-                    font-weight: 900;
-                    color: #88a200;
+                    left: 67px;
+                    top: 47px;
+                    width: 633px; /* 700 - 67 */
+                    height: 121px; /* 168 - 47 */
+                    font-weight: bold;
+                    font-size: 48px; /* A reasonable size for the box */
+                    color: rgb(136, 162, 0);
                     text-align: center;
-                    margin-bottom: 40px;
-                    letter-spacing: 2px;
+                    line-height: 1.5;
                 }
                 
-                .sub-text {
-                    font-size: 36px;
-                    color: #bf6271;
-                    text-align: center;
-                    font-weight: 500;
-                    letter-spacing: 1px;
-                }
+                /* Main portrait and text elements, preserved */
+                .portrait-container { position: relative; width: 640px; height: 516px; margin-top: 200px; margin-left: auto; margin-right: auto; }
+                .portrait-frame-back { position: absolute; top: 0; left: -47px; width: 638px; height: 509px; background: white; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+                .portrait-frame-front { position: absolute; top: 66px; left: 0; width: 640px; height: 516px; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 8px 30px rgba(0,0,0,0.15); }
+                .color-bar { position: absolute; top: 0; left: 0; right: 0; height: 35px; background: #88a200; z-index: 10; }
+                .portrait-img { width: 100%; height: 100%; object-fit: cover; }
+                .vertical-line { position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: #88a200; }
+                .main-text { font-size: 68px; font-weight: 900; color: #88a200; text-align: center; margin-top: 40px; letter-spacing: 2px; }
                 
+                /* New divider line */
+                .divider-line {
+                    position: absolute;
+                    left: 39px;
+                    top: 975px;
+                    width: 786px; /* 825 - 39 */
+                    height: 2px;
+                    background-color: rgb(196, 194, 181);
+                }
+
+                /* Repositioned "Follow me" text */
                 .footer-text {
                     position: absolute;
-                    bottom: 30px;
-                    left: 87px;
+                    left: 63px;
+                    top: 975px;
+                    width: 337px; /* 400 - 63 */
+                    height: 49px; /* 1024 - 975 */
                     font-size: 28px;
+                    color: #bf6271;
+                    font-weight: 500;
+                    display: flex;
+                    align-items: center; /* Center vertically */
+                }
+
+                /* Repositioned sub-text */
+                .sub-text {
+                    position: absolute;
+                    left: 63px;
+                    top: 1024px;
+                    width: 693px; /* 756 - 63 */
+                    height: 101px; /* 1125 - 1024 */
+                    font-size: 36px;
                     color: #bf6271;
                     font-weight: 500;
                 }
             </style>
         </head>
         <body>
+            <div class="header-text">帮助老板们从 1-10 打造自运转团队</div>
+
             <div class="portrait-container">
                 <div class="portrait-frame-back"></div>
                 <div class="portrait-frame-front">
@@ -348,9 +314,12 @@ class XHSTemplateGenerator:
             </div>
             
             <div class="main-text">{{ name }}总讲{{ keyword }}</div>
-            <div class="sub-text">一起共同用{{ keyword }}建设高效组织</div>
             
+            <div class="divider-line"></div>
+
             <div class="footer-text">关注我</div>
+
+            <div class="sub-text">一起共同用{{ keyword }}建设高效组织</div>
         </body>
         </html>
         """
