@@ -191,11 +191,25 @@ def split_cover_and_body(all_body_paragraphs, font, text_area_dims):
 
 
 def split_into_sentences(text):
-    """Splits text into sentences, keeping the delimiters."""
-    sentences = re.split(r'([。！？.?!])', text)
-    if len(sentences) > 1:
-        # Join sentence parts with their corresponding punctuation
-        return [sentences[i] + sentences[i+1] for i in range(0, len(sentences) - 1, 2)]
+    """Splits text into sentences, keeping the delimiters and ensuring no text is lost."""
+    if not text:
+        return []
+    # Split by sentence-ending punctuation, keeping the delimiter
+    parts = re.split(r'([。！？.?!])', text)
+    
+    # If the text ends with a delimiter, the last element will be an empty string
+    if parts[-1] == '':
+        parts.pop()
+        
+    # Re-join the text parts with their delimiters
+    sentences = []
+    for i in range(0, len(parts), 2):
+        sentence = parts[i]
+        if i + 1 < len(parts):
+            sentence += parts[i+1]
+        if sentence:
+            sentences.append(sentence)
+            
     return sentences
 
 def get_sentence_height(sentence, font, max_width):
