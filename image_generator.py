@@ -14,6 +14,10 @@ if not os.path.exists(BOLD_FONT_PATH):
 
 LINE_SPACING = 16
 
+COVER_BODY_TEXT_AREA = (60, 780, 810, 1104)
+BODY_TEXT_AREA = (80, 80, 784, 1104)
+BODY_FONT_SIZE = 32
+
 # --- Start: Original PIL-based text measurement and splitting logic ---
 # This logic is preserved as requested to keep the text pagination consistent.
 
@@ -174,7 +178,7 @@ async def render_html_and_screenshot(html_content, output_path):
     """Capture screenshot using Playwright based on the provided example."""
     async with async_playwright() as p:
         browser = await p.chromium.launch(headless=True)
-        page = await p.chromium.new_page(viewport={'width': 1080, 'height': 1920})
+        page = await browser.new_page(viewport={'width': 1080, 'height': 1920})
         await page.set_content(html_content)
         await page.wait_for_load_state('networkidle')
         await page.screenshot(path=output_path)
