@@ -31,33 +31,28 @@ class XHSTemplateGenerator:
                 print(f"Error reading image {image_path}: {e}")
         return ""
     
-    def process_text_styling(self, text, golden_sentences, bold_phrases, viewpoint_statements):
-        """Process text with styling markers to HTML - FIXED VERSION."""
+    def process_text_styling(self, text):
+        """Converts text with pre-existing style tags into HTML."""
         if not text:
             return ""
         
-        html_text = text
+        # Escape HTML special characters first to avoid breaking HTML
+        html_text = text.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
         
-        # Handle existing markup tags first (from your text processing)
-        html_text = html_text.replace('<RED>', '<span class="golden">')
-        html_text = html_text.replace('</RED>', '</span>')
-        html_text = html_text.replace('<BOLD>', '<span class="bold">')
-        html_text = html_text.replace('</BOLD>', '</span>')
-        html_text = html_text.replace('<VIEWPOINT>', '<div class="viewpoint">')
-        html_text = html_text.replace('</VIEWPOINT>', '</div>')
-        
-        # Special handling for SOP keyword - only if not already in tags
-        html_text = re.sub(r'(?<![>])\bSOP\b(?![<])', '<span class="sop">SOP</span>', html_text)
-        
-        # Convert newlines to breaks
-        html_text = html_text.replace('\n', '<br>')
+        # Now, convert the custom tags (which are now escaped) back to HTML tags
+        html_text = html_text.replace('&lt;RED&gt;', '<span class="golden">').replace('&lt;/RED&gt;', '</span>')
+        html_text = html_text.replace('&lt;BOLD&gt;', '<span class="bold">').replace('&lt;/BOLD&gt;', '</span>')
+        html_text = html_text.replace('&lt;VIEWPOINT&gt;', '<div class="viewpoint">').replace('&lt;/VIEWPOINT&gt;', '</div>')
+
+        # Special handling for SOP keyword
+        html_text = re.sub(r'\bSOP\b', '<span class="sop">SOP</span>', html_text)
         
         return html_text
 
-    def generate_cover_html(self, title, body_text, avatar_path, golden_sentences=[], bold_phrases=[], viewpoint_statements=[]):
+    def generate_cover_html(self, title, body_text, avatar_path):
         """Generate cover page HTML - working correctly, no changes needed."""
         avatar_base64 = self.image_to_base64(avatar_path)
-        processed_body = self.process_text_styling(body_text, golden_sentences, bold_phrases, viewpoint_statements)
+        processed_body = self.process_text_styling(body_text)
         
         html_template = """
         <!DOCTYPE html><html><head><meta charset="UTF-8"><style>
@@ -73,7 +68,7 @@ class XHSTemplateGenerator:
             .bold { font-weight: 700; color: #000000; }
             .sop { font-weight: 700; color: #000000; }
             .viewpoint { display: block; margin-top: 20px; font-style: italic; color: #555555; }
-            .comment-section { position: absolute; bottom: 40px; left: 60px; font-size: 24px; color: #999999; display: flex; align-items: center; gap: 10px; }
+            .comment-section { position: absolute; left: 57px; top: 723px; width: 753px; height: 48px; font-size: 24px; color: #999999; display: flex; align-items: center; gap: 10px; }
             .comment-icon { width: 24px; height: 24px; fill: #999999; }
         </style></head><body>
             <div class="gradient-header"></div>
@@ -85,40 +80,10 @@ class XHSTemplateGenerator:
         """
         return Template(html_template).render(title=title, body_content=processed_body, avatar_data=avatar_base64)
 
-    def generate_body_html(self, body_text, golden_sentences=[], bold_phrases=[], viewpoint_statements=[]):
-        """Generate body page HTML - FIXED version for numbered lists."""
+    def generate_body_html(self, body_text):
+        """Generate body page HTML - simplified version without red circles."""
         
-        # Process the text with styling
-        processed_text = self.process_text_styling(body_text, golden_sentences, bold_phrases, viewpoint_statements)
-        
-        # Fix numbered list processing - handle Chinese numbers and format correctly
-        # Pattern for numbers at beginning of line or after <br>
-        processed_text = re.sub(
-            r'(<br>)?(\d+)[\.、。]\s*',
-            r'\1<div class="list-item"><span class="number-marker">\2</span><div class="list-content">',
-            processed_text
-        )
-        
-        # Close the list-content divs before next item or at end
-        lines = processed_text.split('<br>')
-        fixed_lines = []
-        in_list = False
-        
-        for i, line in enumerate(lines):
-            if '<div class="list-item">' in line:
-                if in_list:
-                    # Close previous list item
-                    fixed_lines[-1] += '</div></div>'
-                in_list = True
-                fixed_lines.append(line)
-            else:
-                fixed_lines.append(line)
-        
-        # Close last list item if needed
-        if in_list and fixed_lines:
-            fixed_lines[-1] += '</div></div>'
-        
-        processed_text = '<br>'.join(fixed_lines)
+        processed_text = self.process_text_styling(body_text)
         
         html_template = """
         <!DOCTYPE html>
@@ -147,30 +112,7 @@ class XHSTemplateGenerator:
                     line-height: 54px;
                     text-align: justify;
                     letter-spacing: 0.5px;
-                }
-                .number-marker {
-                    display: inline-block;
-                    width: 36px;
-                    height: 36px;
-                    background: white;
-                    border: 2px solid #FF0000;
-                    border-radius: 50%;
-                    text-align: center;
-                    line-height: 32px;
-                    color: #FF0000;
-                    font-weight: bold;
-                    margin-right: 10px;
-                    font-size: 24px;
-                    flex-shrink: 0;
-                }
-                .list-item {
-                    margin-bottom: 24px;
-                    display: flex;
-                    align-items: flex-start;
-                }
-                .list-content {
-                    flex: 1;
-                    line-height: 36px;
+                    white-space: pre-wrap; /* Respect newlines */
                 }
                 .golden { color: #FF0000; font-weight: 500; }
                 .bold { font-weight: 700; color: #000000; }
@@ -189,7 +131,7 @@ class XHSTemplateGenerator:
         return Template(html_template).render(content=processed_text)
 
     def generate_back_cover_html(self, name, keyword, portrait_path):
-        """Generate back cover HTML - FIXED version matching the design."""
+        """Generate back cover HTML - Final version with divider line and footer text."""
         
         portrait_base64 = self.image_to_base64(portrait_path)
         
@@ -209,67 +151,50 @@ class XHSTemplateGenerator:
                     position: relative;
                 }
                 
-                /* Portrait frames like in the original */
-                .portrait-back {
+                /* Using original portrait style from a few versions ago */
+                .portrait {
                     position: absolute;
                     top: 225px;
-                    left: 39px;
-                    width: 638px;
-                    height: 509px;
-                    background: white;
-                    border-radius: 8px;
-                    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-                }
-                
-                .portrait-front {
-                    position: absolute;
-                    top: 291px;
                     left: 86px;
-                    width: 640px;
-                    height: 516px;
-                    background: white;
-                    border-radius: 8px;
-                    overflow: hidden;
-                    box-shadow: 0 8px 25px rgba(0,0,0,0.15);
-                }
-                
-                .color-bar {
-                    position: absolute;
-                    top: 256px;
-                    left: 86px;
-                    width: 640px;
-                    height: 35px;
-                    background: #88a200;
-                    z-index: 5;
-                }
-                
-                .vertical-line {
-                    position: absolute;
-                    left: 86px;
-                    top: 256px;
-                    width: 2px;
-                    height: 551px;
-                    background: #88a200;
-                    z-index: 5;
-                }
-                
-                .portrait-img {
-                    width: 100%;
-                    height: 100%;
-                    object-fit: cover;
+                    width: 691px;
+                    height: 582px;
                 }
                 
                 .main-text {
                     position: absolute;
                     top: 885px;
                     left: 87px;
-                    width: 590px;
+                    width: 677px;
                     font-size: 68px;
                     font-weight: 900;
                     color: #88a200;
-                    line-height: 1.1;
+                    text-align: left;
                 }
                 
+                /* Divider line as requested */
+                .divider-line {
+                    position: absolute;
+                    left: 39px;
+                    top: 975px;
+                    width: 786px; /* 825 - 39 */
+                    height: 2px;
+                    background-color: rgb(196, 194, 181);
+                }
+
+                /* 'Follow me' text box as requested */
+                .footer-text {
+                    position: absolute;
+                    left: 63px;
+                    top: 975px;
+                    width: 337px; /* 400 - 63 */
+                    height: 49px; /* 1024 - 975 */
+                    font-size: 28px;
+                    color: #bf6271;
+                    font-weight: 500;
+                    display: flex;
+                    align-items: center;
+                }
+
                 .sub-text {
                     position: absolute;
                     top: 1096px;
@@ -278,32 +203,13 @@ class XHSTemplateGenerator:
                     color: #bf6271;
                     font-weight: 500;
                 }
-                
-                /* Title text with green background */
-                .title-label {
-                    position: absolute;
-                    top: 64px;
-                    left: 86px;
-                    padding: 8px 20px;
-                    background: #88a200;
-                    color: white;
-                    font-size: 24px;
-                    font-weight: 700;
-                    letter-spacing: 2px;
-                }
             </style>
         </head>
         <body>
-            <div class="title-label">帮助老板们从1-10打造自运转团队</div>
-            
-            <div class="portrait-back"></div>
-            <div class="color-bar"></div>
-            <div class="vertical-line"></div>
-            <div class="portrait-front">
-                <img src="{{ portrait_data }}" class="portrait-img" alt="Portrait">
-            </div>
-            
+            <img src="{{ portrait_data }}" class="portrait" alt="Portrait">
             <div class="main-text">{{ name }}总讲{{ keyword }}</div>
+            <div class="divider-line"></div>
+            <div class="footer-text">关注我</div>
             <div class="sub-text">一起共同用{{ keyword }}建设高效组织</div>
         </body>
         </html>
@@ -327,15 +233,15 @@ class XHSTemplateGenerator:
             await browser.close()
             print(f"Generated: {output_path}")
 
-    async def generate_from_processed_data(self, title, cover_body, body_pages, golden_sentences, bold_phrases, viewpoint_statements):
+    async def generate_from_processed_data(self, title, cover_body, body_pages):
         """Generate all pages from pre-processed data."""
         print("Generating cover...")
-        cover_html = self.generate_cover_html(title, cover_body, self.config.get('character_portrait_path', 'template/people.png'), golden_sentences, bold_phrases, viewpoint_statements)
+        cover_html = self.generate_cover_html(title, cover_body, self.config.get('character_portrait_path', 'template/people.png'))
         await self.capture_screenshot(cover_html, os.path.join(self.output_dir, 'sop_1.png'))
         
         for i, page_text in enumerate(body_pages, start=2):
             print(f"Generating page {i}...")
-            body_html = self.generate_body_html(page_text, golden_sentences, bold_phrases, viewpoint_statements)
+            body_html = self.generate_body_html(page_text)
             await self.capture_screenshot(body_html, os.path.join(self.output_dir, f'sop_{i}.png'))
         
         print("Generating back cover...")
