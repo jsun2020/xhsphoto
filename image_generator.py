@@ -260,7 +260,8 @@ def create_cover(title, cover_body_text, template_path, avatar_path, output_path
 def add_line_breaks_for_rules(text):
     """Adds newline characters before specific keywords and list items for formatting."""
     import re
-    pattern = re.compile(r'\s*((?:首先|其次|然后|最后)，?|\d+\.\s?|[一二三四五六七八九十]+、)\s*')
+    # This pattern now uses a negative lookbehind `(?<!\S)` to ensure the marker is at the beginning of a line (not preceded by any non-whitespace character).
+    pattern = re.compile(r'(?<!\S)((?:首先|其次|然后|最后)，?|\d+\.\s?|[一二三四五六七八九十]+、)\s*')
     processed_text = pattern.sub(r'\n\1 ', text)
     return processed_text.lstrip()
 
