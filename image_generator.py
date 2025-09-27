@@ -22,12 +22,13 @@ LINE_SPACING = 16
 
 def draw_styled_and_justified_text(draw, pos, text, font, bold_font, max_width, default_fill="#333333"):
     """
-    Draws text with justification and handles <RED> and <BOLD> styling tags.
+    Draws text with justification and handles <RED>, <BOLD>, and <VIEWPOINT> styling tags.
     """
     styled_chars = []
     is_red = False
     is_bold = False
-    parts = re.split(r'(<RED>|</RED>|<BOLD>|</BOLD>)', text)
+    is_viewpoint = False
+    parts = re.split(r'(<RED>|</RED>|<BOLD>|</BOLD>|<VIEWPOINT>|</VIEWPOINT>)', text)
 
     for part in parts:
         if not part: continue
@@ -35,6 +36,13 @@ def draw_styled_and_justified_text(draw, pos, text, font, bold_font, max_width, 
         elif part == '</RED>': is_red = False; continue
         elif part == '<BOLD>': is_bold = True; continue
         elif part == '</BOLD>': is_bold = False; continue
+        elif part == '<VIEWPOINT>': is_viewpoint = True; continue
+        elif part == '</VIEWPOINT>': is_viewpoint = False; continue
+        
+        if is_viewpoint:
+            styled_chars.append( ('\n', False, False) )
+            is_viewpoint = False # Reset after adding newline
+
         for char in part:
             styled_chars.append((char, is_bold, is_red))
 
@@ -42,6 +50,13 @@ def draw_styled_and_justified_text(draw, pos, text, font, bold_font, max_width, 
     current_line = []
     current_width = 0
     for char, bold, red in styled_chars:
+        if char == '\n':
+            if current_line:
+                lines.append(current_line)
+                current_line = []
+                current_width = 0
+            continue
+
         current_font = bold_font if bold else font
         char_width = current_font.getbbox(char)[2]
         if current_width + char_width > max_width and current_line:

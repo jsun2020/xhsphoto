@@ -19,9 +19,14 @@ def read_content(file_path='content.txt'):
     with open(file_path, 'r', encoding='utf-8') as f:
         return f.read()
 
-def apply_styling_markup(text, golden_sentences, bold_phrases):
-    """Applies <RED> and <BOLD> tags to the text for styling."""
-    # Apply bold tags first to ensure correct nesting inside red tags
+def apply_styling_markup(text, golden_sentences, bold_phrases, viewpoint_statements):
+    """Applies <RED>, <BOLD>, and <VIEWPOINT> tags to the text for styling."""
+    # Apply viewpoint tags first
+    for sentence in viewpoint_statements:
+        if sentence in text:
+            text = text.replace(sentence, f"<VIEWPOINT>{sentence}</VIEWPOINT>")
+
+    # Apply bold tags
     for phrase in bold_phrases:
         if phrase in text:
             text = text.replace(phrase, f"<BOLD>{phrase}</BOLD>")
@@ -55,7 +60,7 @@ def main():
     full_content = read_content()
     
     # 1. Get styling data from LLM
-    golden_sentences, bold_phrases = get_styled_text_data(full_content)
+    golden_sentences, bold_phrases, viewpoint_statements = get_styled_text_data(full_content)
 
     # 2. Split content into raw text sections
     lines = [line.strip() for line in full_content.split('\n') if line.strip()]
@@ -80,8 +85,8 @@ def main():
     raw_pages = split_text_into_pages(raw_remaining_body, body_font, body_text_area_dims)
 
     # 4. Apply styling markup to the text sections
-    marked_up_cover_body = apply_styling_markup(raw_cover_body, golden_sentences, bold_phrases)
-    marked_up_pages = [apply_styling_markup(page, golden_sentences, bold_phrases) for page in raw_pages]
+    marked_up_cover_body = apply_styling_markup(raw_cover_body, golden_sentences, bold_phrases, viewpoint_statements)
+    marked_up_pages = [apply_styling_markup(page, golden_sentences, bold_phrases, viewpoint_statements) for page in raw_pages]
 
     # --- 5. Generate Pages with Marked-up Text ---
     create_cover(

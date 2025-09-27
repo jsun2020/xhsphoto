@@ -34,9 +34,14 @@ def get_styled_text_data(text):
                             "type": "array",
                             "items": {"type": "string"},
                             "description": "Keywords or key terms that are being introduced or defined."
+                        },
+                        "viewpoint_statements": {
+                            "type": "array",
+                            "items": {"type": "string"},
+                            "description": "Sentences that express a clear viewpoint or opinion of the author."
                         }
                     },
-                    "required": ["golden_sentences", "bold_phrases"]
+                    "required": ["golden_sentences", "bold_phrases", "viewpoint_statements"]
                 }
             }
         }
@@ -45,7 +50,7 @@ def get_styled_text_data(text):
     messages = [
         {
             "role": "system",
-            "content": "You are an expert in content analysis. Your task is to analyze the given article and extract the key sentences and phrases. You must identify two types of text: 1. Golden Sentences: These are the most important sentences that convey the main message, conclusion, or key takeaway of a paragraph. They are the core insights the reader should remember. 2. Bold Phrases: These are the keywords or key terms that are being introduced or defined, usually at the beginning of a list or a section. Please return the identified sentences and phrases by calling the extract_styles function with the appropriate arguments."
+            "content": "You are an expert in content analysis. Your task is to analyze the given article and extract key sentences and phrases. You must identify three types of text: 1. Golden Sentences: These are the most important sentences that convey the main message, conclusion, or key takeaway of a paragraph. They are the core insights the reader should remember. 2. Bold Phrases: These are the keywords or key terms that are being introduced or defined, usually at the beginning of a list or a section. 3. Viewpoint Statements: These are sentences that express a clear viewpoint or opinion of the author. They should start on a new line. Please return the identified sentences and phrases by calling the extract_styles function with the appropriate arguments."
         },
         {
             "role": "user",
@@ -71,13 +76,15 @@ def get_styled_text_data(text):
                     function_args = json.loads(tool_call.function.arguments)
                     golden_sentences = function_args.get("golden_sentences", [])
                     bold_phrases = function_args.get("bold_phrases", [])
+                    viewpoint_statements = function_args.get("viewpoint_statements", [])
                     print("--- AI Styling Data ---")
                     print(f"Golden Sentences: {golden_sentences}")
                     print(f"Bold Phrases: {bold_phrases}")
+                    print(f"Viewpoint Statements: {viewpoint_statements}")
                     print("-----------------------")
-                    return golden_sentences, bold_phrases
+                    return golden_sentences, bold_phrases, viewpoint_statements
 
     except Exception as e:
         print(f"Error calling DeepSeek API: {e}")
     
-    return [], []
+    return [], [], []

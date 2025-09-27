@@ -16,8 +16,8 @@ To create an AI-driven engine that automatically transforms any text manuscript 
         * Selecting a predefined theme (e.g., "light" / "dark").
         * Specifying the path to a background image.
         * Defining primary and highlight text colors.
-    3.  **Intelligent Dual-Style Highlighting:**
-        * **Primary Mode:** The script automatically calls an external Large Language Model (LLM) API to identify and extract both key "golden sentences" (for red highlighting) and "bold phrases" (for black bolding) from the text.
+    3.  **Intelligent Tri-Style Highlighting:**
+        * **Primary Mode:** The script automatically calls an external Large Language Model (LLM) API to identify and extract "golden sentences" (for red highlighting), "bold phrases" (for black bolding), and "viewpoint statements" (which start on a new line) from the text.
         * **Fallback Mode:** Supports Markdown syntax `**text**` for manual highlighting, which overrides the LLM's automatic identification.
     4.  **Smart Content Pagination and Formatting:**
         *   **Sentence-Boundary Splitting:** The script estimates the character capacity of a single page and intelligently splits content at sentence boundaries to avoid cutting off sentences.
@@ -95,7 +95,7 @@ sequenceDiagram
     Script->>Template: Read HTML/CSS templates
     loop For each text chunk
         Script->>LLM: Send text chunk for analysis
-        LLM-->>Script: Return "golden sentences" and "bold phrases"
+        LLM-->>Script: Return "golden sentences", "bold phrases", and "viewpoint statements"
         Script->>Script: Inject text & highlights into HTML
         User->>Browser: Take screenshot of updated HTML
         Browser-->>User: Return image data

@@ -1,7 +1,10 @@
-**Timestamp: 2025-09-27 11:00:00**
-* **User Prompt:** "The line break logic for the content text is incorrect..."
+
+
+**Timestamp: 2025-09-27 12:00:00**
+* **User Prompt:** "There is a problem with the line break logic of this content... the sentence circled in red is the statement of the viewpoint. It should be displayed on a new line..."
 * **Gemini Action:**
-    *   **Analysis:** The line break logic was being applied globally instead of on a per-page basis. This caused incorrect formatting.
-    *   **`main.py`:** Removed the incorrect `preprocess_text` function.
-    *   **`image_generator.py`:** Added a new `add_line_breaks_for_rules` function with an improved regular expression to handle specific formatting cues (e.g., '首先,', '1.'). Modified `create_body_page` to call this function just before rendering the text for each page.
-* **Result:** The line break logic is now correctly applied on a per-page basis, ensuring that transitional words and list items start on a new line as intended.
+    *   **Analysis:** The existing line break logic was based on simple markers and could not semantically identify a "statement of the viewpoint."
+    *   **`llm_handler.py`:** Enhanced the LLM interaction to identify and extract "viewpoint statements" as a new category, alongside "golden sentences" and "bold phrases."
+    *   **`main.py`:** Updated the script to handle the new `viewpoint_statements` data from the LLM and wrap them in a `<VIEWPOINT>` tag.
+    *   **`image_generator.py`:** Modified the `draw_styled_and_justified_text` function to recognize the `<VIEWPOINT>` tag and insert a newline before rendering the text.
+* **Result:** The application can now semantically identify and format "statements of the viewpoint," ensuring they start on a new line as requested.
