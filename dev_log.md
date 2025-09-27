@@ -1,10 +1,9 @@
-
-
-**Timestamp: 2025-09-27 12:00:00**
-* **User Prompt:** "There is a problem with the line break logic of this content... the sentence circled in red is the statement of the viewpoint. It should be displayed on a new line..."
+**Timestamp: 2025-09-27 13:00:00**
+* **User Prompt:** "As shown in the figure:C:\Users\body_issues_9.png, \"SOP\", as the core keyword of the article, cannot be split into two lines..."
 * **Gemini Action:**
-    *   **Analysis:** The existing line break logic was based on simple markers and could not semantically identify a "statement of the viewpoint."
-    *   **`llm_handler.py`:** Enhanced the LLM interaction to identify and extract "viewpoint statements" as a new category, alongside "golden sentences" and "bold phrases."
-    *   **`main.py`:** Updated the script to handle the new `viewpoint_statements` data from the LLM and wrap them in a `<VIEWPOINT>` tag.
-    *   **`image_generator.py`:** Modified the `draw_styled_and_justified_text` function to recognize the `<VIEWPOINT>` tag and insert a newline before rendering the text.
-* **Result:** The application can now semantically identify and format "statements of the viewpoint," ensuring they start on a new line as requested.
+    *   **Analysis:** The text rendering logic needed to be enhanced to handle more advanced typographic rules.
+    *   **`image_generator.py`:** Rewrote the `draw_styled_and_justified_text` function to incorporate several new rules:
+        *   **Word Wrapping:** The keyword "SOP" is now treated as an unbreakable unit.
+        *   **Smart Justification:** Short lines are now left-aligned instead of justified to prevent awkward spacing.
+        *   **Dangling Punctuation:** A post-processing step was added to prevent lines from starting with punctuation marks.
+* **Result:** The text layout is now more typographically correct and visually polished.

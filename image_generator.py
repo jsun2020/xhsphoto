@@ -22,69 +22,98 @@ LINE_SPACING = 16
 
 def draw_styled_and_justified_text(draw, pos, text, font, bold_font, max_width, default_fill="#333333"):
     """
-    Draws text with justification and handles <RED>, <BOLD>, and <VIEWPOINT> styling tags.
+    Draws text with justification and handles styling tags, word wrapping, and typographic rules.
     """
-    styled_chars = []
+    # --- 1. Tokenize Text --- 
+    # Handle SOP as a single token, and also handle tags
+    tokens = re.split(r'(SOP|<RED>|</RED>|<BOLD>|</BOLD>|<VIEWPOINT>|</VIEWPOINT>)', text)
+    
+    styled_tokens = []
     is_red = False
     is_bold = False
-    is_viewpoint = False
-    parts = re.split(r'(<RED>|</RED>|<BOLD>|</BOLD>|<VIEWPOINT>|</VIEWPOINT>)', text)
 
-    for part in parts:
-        if not part: continue
-        if part == '<RED>': is_red = True; continue
-        elif part == '</RED>': is_red = False; continue
-        elif part == '<BOLD>': is_bold = True; continue
-        elif part == '</BOLD>': is_bold = False; continue
-        elif part == '<VIEWPOINT>': is_viewpoint = True; continue
-        elif part == '</VIEWPOINT>': is_viewpoint = False; continue
-        
-        if is_viewpoint:
-            styled_chars.append( ('\n', False, False) )
-            is_viewpoint = False # Reset after adding newline
+    for token in tokens:
+        if not token: continue
+        if token == '<RED>': is_red = True; continue
+        elif token == '</RED>': is_red = False; continue
+        elif token == '<BOLD>': is_bold = True; continue
+        elif token == '</BOLD>': is_bold = False; continue
+        elif token == '<VIEWPOINT>': styled_tokens.append( ('\n', False, False) ); continue
+        elif token == '</VIEWPOINT>': continue
 
-        for char in part:
-            styled_chars.append((char, is_bold, is_red))
+        if token == 'SOP':
+            styled_tokens.append( (token, is_bold, is_red) )
+        else:
+            for char in token:
+                styled_tokens.append( (char, is_bold, is_red) )
 
+    # --- 2. Line Wrapping --- 
     lines = []
     current_line = []
     current_width = 0
-    for char, bold, red in styled_chars:
-        if char == '\n':
+    for token, bold, red in styled_tokens:
+        if token == '\n':
             if current_line:
                 lines.append(current_line)
-                current_line = []
-                current_width = 0
+            lines.append([('\n', False, False)]) # Represent newline as a special line
+            current_line = []
+            current_width = 0
             continue
 
         current_font = bold_font if bold else font
-        char_width = current_font.getbbox(char)[2]
-        if current_width + char_width > max_width and current_line:
+        token_width = current_font.getbbox(token)[2]
+
+        if current_width + token_width > max_width and current_line:
             lines.append(current_line)
-            current_line = [(char, bold, red)]
-            current_width = char_width
+            current_line = [(token, bold, red)]
+            current_width = token_width
         else:
-            current_line.append((char, bold, red))
-            current_width += char_width
+            current_line.append((token, bold, red))
+            current_width += token_width
     if current_line:
         lines.append(current_line)
 
-    y = pos[1]
+    # --- 3. Typographic Corrections --- 
+    punctuation = ('.', ',', '。', '，', '!', '?', '！', '？')
+    corrected_lines = []
     for i, line in enumerate(lines):
+        if line and line[0][0] == '\n':
+            corrected_lines.append(line)
+            continue
+        
+        if i > 0 and line and line[0][0] in punctuation:
+            if corrected_lines:
+                # Find the last non-newline line to append to
+                for j in range(len(corrected_lines) - 1, -1, -1):
+                    if corrected_lines[j] and corrected_lines[j][0][0] != '\n':
+                        corrected_lines[j].append(line.pop(0))
+                        break
+        if line: # If line is not empty after moving punctuation
+            corrected_lines.append(line)
+
+    # --- 4. Drawing Logic --- 
+    y = pos[1]
+    for i, line in enumerate(corrected_lines):
+        if line and line[0][0] == '\n':
+            y += font.getmetrics()[0] + font.getmetrics()[1] + LINE_SPACING
+            continue
+
         x = pos[0]
-        line_width = sum((bold_font if bold else font).getbbox(char)[2] for char, bold, red in line)
+        line_text = "".join([token for token, _, _ in line])
+        line_width = sum((bold_font if bold else font).getbbox(token)[2] for token, bold, red in line)
 
         space_to_add = 0
-        if i < len(lines) - 1 and len(line) > 1:
+        # Justify only if it's not the last line and the line is reasonably full
+        if i < len(corrected_lines) - 1 and len(line) > 1 and line_width > 0.7 * max_width:
             total_space_to_add = max_width - line_width
             if total_space_to_add > 0:
                 space_to_add = total_space_to_add / (len(line) - 1)
         
-        for char, bold, red in line:
+        for token, bold, red in line:
             current_font = bold_font if bold else font
             current_fill = "#FF0000" if red else default_fill
-            draw.text((x, y), char, font=current_font, fill=current_fill)
-            x += current_font.getbbox(char)[2] + space_to_add
+            draw.text((x, y), token, font=current_font, fill=current_fill)
+            x += current_font.getbbox(token)[2] + space_to_add
         
         y += font.getmetrics()[0] + font.getmetrics()[1] + LINE_SPACING
 

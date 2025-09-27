@@ -22,6 +22,10 @@ To create an AI-driven engine that automatically transforms any text manuscript 
     4.  **Smart Content Pagination and Formatting:**
         *   **Sentence-Boundary Splitting:** The script estimates the character capacity of a single page and intelligently splits content at sentence boundaries to avoid cutting off sentences.
         *   **Rule-Based Line Breaks:** Before rendering each page, the script automatically inserts newlines before specific markers (e.g., "首先,", "1.", "一、") to ensure proper formatting for lists and transitional phrases.
+        *   **Advanced Typographic Rules:** The text rendering engine now incorporates several advanced rules for a more polished layout:
+            *   **Word-Wrapping:** Prevents specific keywords (e.g., "SOP") from being split across lines.
+            *   **Smart Justification:** Left-aligns short lines of text to avoid awkward spacing.
+            *   **Dangling Punctuation:** Prevents lines from starting with punctuation marks.
     5.  **Core Generation Flow:** Utilizes Gemini CLI to invoke the Playwright MCP for screenshotting, saving the output in sequential order.
     6.  **Complete Engineering Deliverables:** Includes all required documentation (`manual.md`, `dev_log.md`, `experience.md`) and a clean, well-documented Git commit history.
     7.  **Automatic Title Formatting:**
