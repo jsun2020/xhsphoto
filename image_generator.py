@@ -1,188 +1,375 @@
-import asyncio
-from playwright.async_api import async_playwright
-from PIL import ImageFont
 import os
+import json
+import base64
 import re
+import asyncio
+from pathlib import Path
+from jinja2 import Template
+from playwright.async_api import async_playwright
 
-# --- Configuration & Constants ---
-FONT_PATH = 'C:/Windows/Fonts/msyh.ttc'
-BOLD_FONT_PATH = 'C:/Windows/Fonts/msyhbd.ttc'
-if not os.path.exists(FONT_PATH):
-    FONT_PATH = 'arial.ttf'
-if not os.path.exists(BOLD_FONT_PATH):
-    BOLD_FONT_PATH = FONT_PATH
+class XHSTemplateGenerator:
+    """Generates social media images by rendering HTML templates with Playwright."""
+    
+    def __init__(self, config_path='config.json'):
+        with open(config_path, 'r', encoding='utf-8') as f:
+            self.config = json.load(f)
+        
+        self.output_dir = 'output'
+        Path(self.output_dir).mkdir(exist_ok=True)
+        
+        # Template dimensions from your example
+        self.width = 864
+        self.height = 1152
+    
+    def image_to_base64(self, image_path):
+        """Convert image to base64 for embedding in HTML."""
+        if os.path.exists(image_path):
+            try:
+                with open(image_path, 'rb') as f:
+                    return f"data:image/png;base64,{base64.b64encode(f.read()).decode()}"
+            except Exception as e:
+                print(f"Error reading image {image_path}: {e}")
+        return ""
+    
+    def process_text_styling(self, text, golden_sentences, bold_phrases, viewpoint_statements):
+        """Process text with styling markers to HTML."""
+        if not text:
+            return ""
+        
+        # Escape HTML special characters first
+        html_text = text.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+        
+        # Apply viewpoint styling
+        for statement in viewpoint_statements:
+            if statement and statement in html_text:
+                html_text = html_text.replace(statement, f'<div class="viewpoint">{statement}</div>')
+        
+        # Apply bold styling
+        for phrase in bold_phrases:
+            if phrase and phrase in html_text:
+                html_text = html_text.replace(phrase, f'<span class="bold">{phrase}</span>')
+        
+        # Apply red (golden) styling
+        for sentence in golden_sentences:
+            if sentence and sentence in html_text:
+                html_text = html_text.replace(sentence, f'<span class="golden">{sentence}</span>')
+        
+        # Special handling for SOP keyword
+        html_text = re.sub(r'\bSOP\b', '<span class="sop">SOP</span>', html_text)
+        html_text = html_text.replace('\n', '<br>')
+        return html_text
 
-LINE_SPACING = 16
+    def generate_cover_html(self, title, body_text, avatar_path, golden_sentences=[], bold_phrases=[], viewpoint_statements=[]):
+        avatar_base64 = self.image_to_base64(avatar_path)
+        processed_body = self.process_text_styling(body_text, golden_sentences, bold_phrases, viewpoint_statements)
+        html_template = """
+        <!DOCTYPE html><html><head><meta charset="UTF-8"><style>
+            @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&display=swap');
+            * { margin: 0; padding: 0; box-sizing: border-box; }
+            body { width: 864px; height: 1152px; font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif; background: white; position: relative; overflow: hidden; }
+            .gradient-header { position: absolute; top: 0; left: 0; right: 0; height: 350px; background: linear-gradient(180deg, #a8d8d0 0%, rgba(245, 163, 163, 0.8) 100%); z-index: 0; }
+            .avatar-container { position: absolute; top: 205px; left: 75px; width: 245px; height: 245px; border-radius: 20px; overflow: hidden; background: #f5f5f5; z-index: 10; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+            .avatar-img { width: 100%; height: 100%; object-fit: cover; }
+            .title { position: absolute; top: 515px; left: 60px; width: 696px; font-size: 68px; font-weight: 900; color: #000000; line-height: 1.2; text-transform: uppercase; letter-spacing: -1px; }
+            .body-text { position: absolute; top: 780px; left: 60px; width: 750px; font-size: 32px; color: #333333; line-height: 48px; text-align: justify; letter-spacing: 0.5px; }
+            .golden, .bold, .sop { font-weight: 700; } .golden { color: #FF0000; } .viewpoint { display: block; margin-top: 20px; padding-top: 20px; font-style: italic; color: #555555; }
+            .comment-section { position: absolute; bottom: 40px; left: 60px; font-size: 24px; color: #999999; display: flex; align-items: center; gap: 10px; }
+            .comment-icon { width: 24px; height: 24px; fill: #999999; }
+        </style></head><body>
+            <div class="gradient-header"></div>
+            <div class="avatar-container"><img src="{{ avatar_data }}" class="avatar-img" alt="Avatar"></div>
+            <div class="title">{{ title }}</div>
+            <div class="body-text">{{ body_content|safe }}</div>
+            <div class="comment-section"><svg class="comment-icon" viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4V4c0-1.1-.9-2-2-2z"/></svg><span>Add comment</span></div>
+        </body></html>
+        """
+        return Template(html_template).render(title=title, body_content=processed_body, avatar_data=avatar_base64)
 
-COVER_BODY_TEXT_AREA = (60, 780, 810, 1104)
-BODY_TEXT_AREA = (80, 80, 784, 1104)
-BODY_FONT_SIZE = 32
+    def generate_body_html(self, body_text, golden_sentences=[], bold_phrases=[], viewpoint_statements=[]):
+        """Generate body page HTML matching the content template"""
+        
+        processed_text = self.process_text_styling(body_text, golden_sentences, bold_phrases, viewpoint_statements)
+        
+        html_template = """
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <meta charset="UTF-8">
+            <style>
+                @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700&display=swap');
+                
+                * {
+                    margin: 0;
+                    padding: 0;
+                    box-sizing: border-box;
+                }
+                
+                body {
+                    width: 864px;
+                    height: 1152px;
+                    font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+                    background: white;
+                    position: relative;
+                }
+                
+                .container {
+                    padding: 80px;
+                    height: 100%;
+                    display: flex;
+                    flex-direction: column;
+                }
+                
+                .content {
+                    font-size: 32px;
+                    color: #333333;
+                    line-height: 54px;
+                    text-align: justify;
+                    letter-spacing: 0.5px;
+                }
+                
+                /* Red circles for numbered items */
+                .number-marker {
+                    display: inline-block;
+                    width: 36px;
+                    height: 36px;
+                    background: white;
+                    border: 2px solid #FF0000;
+                    border-radius: 50%;
+                    text-align: center;
+                    line-height: 32px;
+                    color: #FF0000;
+                    font-weight: bold;
+                    margin-right: 10px;
+                    font-size: 24px;
+                }
+                
+                .list-item {
+                    margin-bottom: 24px;
+                    display: flex;
+                    align-items: flex-start;
+                }
+                
+                .list-content {
+                    flex: 1;
+                }
+                
+                /* Styling classes */
+                .golden {
+                    color: #FF0000;
+                    font-weight: 500;
+                }
+                
+                .bold {
+                    font-weight: 700;
+                    color: #000000;
+                }
+                
+                .sop {
+                    font-weight: 700;
+                    color: #000000;
+                }
+                
+                .viewpoint {
+                    display: block;
+                    margin: 24px 0;
+                    padding: 20px;
+                    background: #f8f8f8;
+                    border-left: 4px solid #88a200;
+                    font-style: italic;
+                    color: #555555;
+                }
+            </style>
+        </head>
+        <body>
+            <div class="container">
+                <div class="content">{{ content|safe }}</div>
+            </div>
+        </body>
+        </html>
+        """
+        
+        # Process numbered lists with red circles
+        processed_text = re.sub(
+            r'^(\d+)\.\s*',
+            r'<div class="list-item"><span class="number-marker">\1</span><div class="list-content">',
+            processed_text,
+            flags=re.MULTILINE
+        )
+        processed_text = re.sub(
+            r'(<div class="list-item">.*?</div>)(?=<br>|$)',
+            r'\1</div>',
+            processed_text
+        )
+        
+        template = Template(html_template)
+        return template.render(content=processed_text)
 
-# --- Start: Original PIL-based text measurement and splitting logic ---
-# This logic is preserved as requested to keep the text pagination consistent.
+    def generate_back_cover_html(self, name, keyword, portrait_path):
+        """Generate back cover HTML matching the template"""
+        
+        portrait_base64 = self.image_to_base64(portrait_path)
+        
+        html_template = """
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <meta charset="UTF-8">
+            <style>
+                @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&display=swap');
+                
+                * {
+                    margin: 0;
+                    padding: 0;
+                    box-sizing: border-box;
+                }
+                
+                body {
+                    width: 864px;
+                    height: 1152px;
+                    font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+                    background: #e8e8d8;
+                    position: relative;
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    justify-content: center;
+                }
+                
+                /* Portrait frames */
+                .portrait-container {
+                    position: relative;
+                    width: 640px;
+                    height: 516px;
+                    margin-bottom: 80px;
+                }
+                
+                .portrait-frame-back {
+                    position: absolute;
+                    top: 0;
+                    left: -47px;
+                    width: 638px;
+                    height: 509px;
+                    background: white;
+                    border-radius: 8px;
+                    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+                }
+                
+                .portrait-frame-front {
+                    position: absolute;
+                    top: 66px;
+                    left: 0;
+                    width: 640px;
+                    height: 516px;
+                    background: white;
+                    border-radius: 8px;
+                    overflow: hidden;
+                    box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+                }
+                
+                .color-bar {
+                    position: absolute;
+                    top: 31px;
+                    left: 0;
+                    right: 0;
+                    height: 35px;
+                    background: #88a200;
+                    z-index: 10;
+                }
+                
+                .portrait-img {
+                    width: 100%;
+                    height: 100%;
+                    object-fit: cover;
+                }
+                
+                /* Vertical line accent */
+                .vertical-line {
+                    position: absolute;
+                    left: 0;
+                    top: 0;
+                    bottom: 0;
+                    width: 2px;
+                    background: #88a200;
+                }
+                
+                /* Text sections */
+                .main-text {
+                    font-size: 68px;
+                    font-weight: 900;
+                    color: #88a200;
+                    text-align: center;
+                    margin-bottom: 40px;
+                    letter-spacing: 2px;
+                }
+                
+                .sub-text {
+                    font-size: 36px;
+                    color: #bf6271;
+                    text-align: center;
+                    font-weight: 500;
+                    letter-spacing: 1px;
+                }
+                
+                .footer-text {
+                    position: absolute;
+                    bottom: 60px;
+                    left: 87px;
+                    font-size: 28px;
+                    color: #bf6271;
+                    font-weight: 500;
+                }
+            </style>
+        </head>
+        <body>
+            <div class="portrait-container">
+                <div class="portrait-frame-back"></div>
+                <div class="portrait-frame-front">
+                    <div class="color-bar"></div>
+                    <img src="{{ portrait_data }}" class="portrait-img" alt="Portrait">
+                    <div class="vertical-line"></div>
+                </div>
+            </div>
+            
+            <div class="main-text">{{ name }}总讲{{ keyword }}</div>
+            <div class="sub-text">一起共同用{{ keyword }}建设高效组织</div>
+            
+            <div class="footer-text">关注我</div>
+        </body>
+        </html>
+        """
+        
+        template = Template(html_template)
+        return template.render(
+            name=name,
+            keyword=keyword,
+            portrait_data=portrait_base64
+        )
 
-def get_actual_line_height(font):
-    bbox = font.getbbox("国")
-    char_height = bbox[3] - bbox[1]
-    return char_height + LINE_SPACING
+    async def capture_screenshot(self, html_content, output_path):
+        """Capture screenshot using Playwright."""
+        async with async_playwright() as p:
+            browser = await p.chromium.launch(headless=True, args=['--disable-blink-features=AutomationControlled'])
+            context = await browser.new_context(viewport={'width': self.width, 'height': self.height}, device_scale_factor=1)
+            page = await context.new_page()
+            await page.set_content(html_content, wait_until='networkidle')
+            await page.evaluate('() => document.fonts.ready')
+            await page.screenshot(path=output_path, full_page=False, clip={'x': 0, 'y': 0, 'width': self.width, 'height': self.height})
+            await browser.close()
+            print(f"Generated: {output_path}")
 
-def wrap_text_char_by_char(text, font, max_width):
-    lines = []
-    current_line = ""
-    current_width = 0
-    tokens = re.split(r'(<.*?>)', text)
-    for token in tokens:
-        if not token: continue
-        if token.startswith('<') and token.endswith('>'):
-            current_line += token
-            continue
-        for char in token:
-            char_width = font.getbbox(char)[2]
-            if current_width + char_width > max_width and current_line:
-                lines.append(current_line)
-                current_line = char
-                current_width = char_width
-            else:
-                current_line += char
-                current_width += char_width
-    if current_line:
-        lines.append(current_line)
-    return lines
-
-def get_text_height(text, font, max_width):
-    line_height = get_actual_line_height(font)
-    lines = wrap_text_char_by_char(text, font, max_width)
-    return len(lines) * line_height
-
-def split_cover_and_body(all_body_paragraphs, font, text_area_dims):
-    max_width, max_height = text_area_dims
-    cover_text = []
-    remaining_text = []
-    current_height = 0
-    for i, paragraph in enumerate(all_body_paragraphs):
-        para_height = get_text_height(paragraph, font, max_width)
-        if current_height + para_height <= max_height:
-            cover_text.append(paragraph)
-            current_height += para_height
-        else:
-            remaining_text = all_body_paragraphs[i:]
-            break
-    if not remaining_text:
-        remaining_text = []
-    return "\n".join(cover_text), "\n".join(remaining_text)
-
-def split_into_sentences(text):
-    if not text: return []
-    parts = re.split(r'([。！？.?!])', text)
-    if parts[-1] == '': parts.pop()
-    sentences = ["".join(parts[i:i+2]) for i in range(0, len(parts), 2)]
-    return [s for s in sentences if s]
-
-def split_text_into_pages(text, font, text_area_dims):
-    if not text: return []
-    max_width, max_height = text_area_dims
-    pages = []
-    paragraphs = text.split('\n')
-    current_page = []
-    current_height = 0
-    for paragraph in paragraphs:
-        if not paragraph.strip(): continue
-        para_height = get_text_height(paragraph, font, max_width)
-        if current_height + para_height <= max_height:
-            current_page.append(paragraph)
-            current_height += para_height
-        else:
-            if not current_page and para_height > max_height:
-                sentences = split_into_sentences(paragraph)
-                sentence_page = []
-                sentence_height = 0
-                for sentence in sentences:
-                    sent_height = get_text_height(sentence, font, max_width)
-                    if sentence_height + sent_height <= max_height:
-                        sentence_page.append(sentence)
-                        sentence_height += sent_height
-                    else:
-                        if sentence_page: pages.append("".join(sentence_page))
-                        sentence_page = [sentence]
-                        sentence_height = sent_height
-                if sentence_page: current_page = sentence_page; current_height = sentence_height
-            else:
-                if current_page: pages.append("\n".join(current_page))
-                current_page = [paragraph]
-                current_height = para_height
-    if current_page: pages.append("\n".join(current_page))
-    return pages
-
-# --- End: Original PIL-based text measurement and splitting logic ---
-
-
-# --- Start: New Playwright-based rendering logic (Adapter) ---
-
-def text_to_html(text):
-    """Convert your styled text to HTML based on the provided example."""
-    html = text
-    html = html.replace('<RED>', '<span style="color: #FF0000;">')
-    html = html.replace('</RED>', '</span>')
-    html = html.replace('<BOLD>', '<strong>')
-    html = html.replace('</BOLD>', '</strong>')
-    html = html.replace('<VIEWPOINT>', '<div style="margin: 20px 0; font-style: italic;">')
-    html = html.replace('</VIEWPOINT>', '</div>')
-    html = html.replace('SOP', '<strong>SOP</strong>')
-    paragraphs = html.split('\n')
-    html = ''.join([f'<p>{p}</p>' for p in paragraphs if p.strip()])
-    return html
-
-def generate_cover_html(body_text, title, avatar_path):
-    # Using absolute path for avatar to be safe
-    avatar_abs_path = os.path.abspath(avatar_path)
-    return f"""
-    <!DOCTYPE html><html><head><meta charset="UTF-8"><style>
-        body {{ width: 1080px; height: 1920px; margin: 0; padding: 0; font-family: 'Microsoft YaHei', sans-serif; background: #fff; }}
-        .container {{ width: 100%; height: 100%; position: relative; background-image: url('file://{os.path.abspath('template/Cover_template.png')}'); background-size: cover; }}
-        .avatar {{ position: absolute; top: 205px; left: 75px; width: 245px; height: 245px; border-radius: 20px; background: url('file://{avatar_abs_path}') center/cover; }}
-        .title {{ position: absolute; top: 515px; left: 60px; right: 108px; font-size: 68px; font-weight: bold; text-transform: uppercase; color: #000; }}
-        .body {{ position: absolute; top: 780px; left: 60px; right: 54px; font-size: 32px; line-height: 1.8; text-align: justify; color: #333; }}
-    </style></head><body><div class="container">
-        <div class="avatar"></div>
-        <div class="title">{title}</div>
-        <div class="body">{text_to_html(body_text)}</div>
-    </div></body></html>
-    """
-
-def generate_body_html(text):
-    return f"""
-    <!DOCTYPE html><html><head><meta charset="UTF-8"><style>
-        body {{ width: 1080px; height: 1920px; margin: 0; padding: 0; font-family: 'Microsoft YaHei', sans-serif; background: #fff; box-sizing: border-box; }}
-        .container {{ width: 100%; height: 100%; position: relative; background-image: url('file://{os.path.abspath('template/body_template.png')}'); background-size: cover; }}
-        .content {{ position: absolute; top: 80px; left: 80px; right: 80px; bottom: 80px; font-size: 32px; line-height: 1.8; text-align: justify; color: #333; }}
-        p {{ margin: 0 0 16px 0; }}
-    </style></head><body><div class="container">
-        <div class="content">{text_to_html(text)}</div>
-    </div></body></html>
-    """
-
-def generate_back_cover_html(name, keyword, avatar_path):
-    return f"""
-    <!DOCTYPE html><html><head><meta charset="UTF-8"><style>
-        body {{ width: 1080px; height: 1920px; margin: 0; padding: 0; font-family: 'Microsoft YaHei', sans-serif; background: #fff; }}
-        .container {{ width: 100%; height: 100%; position: relative; background-image: url('file://{os.path.abspath('template/Back_cover_template.png')}'); background-size: cover; }}
-        .main-text {{ position: absolute; top: 885px; left: 87px; right: 87px; font-size: 68px; font-weight: bold; color: #88a200; text-align: left; }}
-        .sub-text {{ position: absolute; top: 1096px; left: 87px; font-size: 32px; color: #bf6271; text-align: left; }}
-    </style></head><body><div class="container">
-        <div class="main-text">{name}总讲{keyword}</div>
-        <div class="sub-text">一起共同用{keyword}建设高效组织</div>
-    </div></body></html>
-    """
-
-async def render_html_and_screenshot(html_content, output_path):
-    """Capture screenshot using Playwright based on the provided example."""
-    async with async_playwright() as p:
-        browser = await p.chromium.launch(headless=True)
-        page = await browser.new_page(viewport={'width': 1080, 'height': 1920})
-        await page.set_content(html_content)
-        await page.wait_for_load_state('networkidle')
-        await page.screenshot(path=output_path)
-        await browser.close()
-        print(f"Generated: {output_path}")
-
-# --- End: New Playwright-based rendering logic ---
+    async def generate_from_processed_data(self, title, cover_body, body_pages, golden_sentences, bold_phrases, viewpoint_statements):
+        """Generate all pages from pre-processed data."""
+        print("Generating cover...")
+        cover_html = self.generate_cover_html(title, cover_body, self.config.get('character_portrait_path', 'template/people.png'), golden_sentences, bold_phrases, viewpoint_statements)
+        await self.capture_screenshot(cover_html, os.path.join(self.output_dir, 'sop_1.png'))
+        
+        for i, page_text in enumerate(body_pages, start=2):
+            print(f"Generating page {i}...")
+            body_html = self.generate_body_html(page_text, golden_sentences, bold_phrases, viewpoint_statements)
+            await self.capture_screenshot(body_html, os.path.join(self.output_dir, f'sop_{i}.png'))
+        
+        print("Generating back cover...")
+        back_cover_html = self.generate_back_cover_html(self.config['name'], self.config['core_keyword'], self.config.get('character_portrait_path', 'template/people.png'))
+        await self.capture_screenshot(back_cover_html, os.path.join(self.output_dir, f'sop_{len(body_pages) + 2}.png'))
+        
+        print(f"\nImage generation complete! Total pages: {len(body_pages) + 2}")
