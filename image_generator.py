@@ -210,6 +210,13 @@ def create_cover(title, cover_body_text, template_path, avatar_path, output_path
     base.save(output_path)
     print(f"Generated cover: {output_path}")
 
+def add_line_breaks_for_rules(text):
+    """Adds newline characters before specific keywords and list items for formatting."""
+    import re
+    pattern = re.compile(r'\s*((?:首先|其次|然后|最后)，?|\d+\.\s?|[一二三四五六七八九十]+、)\s*')
+    processed_text = pattern.sub(r'\n\1 ', text)
+    return processed_text.lstrip()
+
 def create_body_page(text, template_path, output_path):
     base = Image.open(template_path).convert('RGBA')
     draw = ImageDraw.Draw(base)
@@ -217,7 +224,8 @@ def create_body_page(text, template_path, output_path):
     bold_body_font = ImageFont.truetype(BOLD_FONT_PATH, BODY_FONT_SIZE)
 
     max_width = BODY_TEXT_AREA[2] - BODY_TEXT_AREA[0]
-    draw_styled_and_justified_text(draw, (BODY_TEXT_AREA[0], BODY_TEXT_AREA[1]), text, body_font, bold_body_font, max_width)
+    formatted_text = add_line_breaks_for_rules(text)
+    draw_styled_and_justified_text(draw, (BODY_TEXT_AREA[0], BODY_TEXT_AREA[1]), formatted_text, body_font, bold_body_font, max_width)
 
     base.save(output_path)
     print(f"Generated: {output_path}")

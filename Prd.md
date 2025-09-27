@@ -19,7 +19,9 @@ To create an AI-driven engine that automatically transforms any text manuscript 
     3.  **Intelligent Dual-Style Highlighting:**
         * **Primary Mode:** The script automatically calls an external Large Language Model (LLM) API to identify and extract both key "golden sentences" (for red highlighting) and "bold phrases" (for black bolding) from the text.
         * **Fallback Mode:** Supports Markdown syntax `**text**` for manual highlighting, which overrides the LLM's automatic identification.
-    4.  **Smart Content Pagination:** The script estimates the character capacity of a single page based on the HTML template's layout and font size, enabling intelligent pagination that naturally breaks at the end of sentences.
+    4.  **Smart Content Pagination and Formatting:**
+        *   **Sentence-Boundary Splitting:** The script estimates the character capacity of a single page and intelligently splits content at sentence boundaries to avoid cutting off sentences.
+        *   **Rule-Based Line Breaks:** Before rendering each page, the script automatically inserts newlines before specific markers (e.g., "首先,", "1.", "一、") to ensure proper formatting for lists and transitional phrases.
     5.  **Core Generation Flow:** Utilizes Gemini CLI to invoke the Playwright MCP for screenshotting, saving the output in sequential order.
     6.  **Complete Engineering Deliverables:** Includes all required documentation (`manual.md`, `dev_log.md`, `experience.md`) and a clean, well-documented Git commit history.
     7.  **Automatic Title Formatting:**
