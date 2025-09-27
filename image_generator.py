@@ -17,9 +17,9 @@ class XHSTemplateGenerator:
         self.output_dir = 'output'
         Path(self.output_dir).mkdir(exist_ok=True)
         
-        # Template dimensions from your example
+        # Template dimensions - FIXED HEIGHT
         self.width = 864
-        self.height = 1184
+        self.height = 1152  # Changed back to 1152 to match original templates
     
     def image_to_base64(self, image_path):
         """Convert image to base64 for embedding in HTML."""
@@ -32,64 +32,48 @@ class XHSTemplateGenerator:
         return ""
     
     def process_text_styling(self, text, golden_sentences, bold_phrases, viewpoint_statements):
-        """Process text with styling markers to HTML."""
+        """Process text with styling markers to HTML - FIXED VERSION."""
         if not text:
             return ""
         
-        # Escape HTML special characters first
-        html_text = text.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+        html_text = text
         
-        # Apply viewpoint styling
-        for statement in viewpoint_statements:
-            if statement and statement in html_text:
-                html_text = html_text.replace(statement, f'<div class="viewpoint">{statement}</div>')
+        # Handle existing markup tags first (from your text processing)
+        html_text = html_text.replace('<RED>', '<span class="golden">')
+        html_text = html_text.replace('</RED>', '</span>')
+        html_text = html_text.replace('<BOLD>', '<span class="bold">')
+        html_text = html_text.replace('</BOLD>', '</span>')
+        html_text = html_text.replace('<VIEWPOINT>', '<div class="viewpoint">')
+        html_text = html_text.replace('</VIEWPOINT>', '</div>')
         
-        # Apply bold styling
-        for phrase in bold_phrases:
-            if phrase and phrase in html_text:
-                html_text = html_text.replace(phrase, f'<span class="bold">{phrase}</span>')
+        # Special handling for SOP keyword - only if not already in tags
+        html_text = re.sub(r'(?<![>])\bSOP\b(?![<])', '<span class="sop">SOP</span>', html_text)
         
-        # Apply red (golden) styling
-        for sentence in golden_sentences:
-            if sentence and sentence in html_text:
-                html_text = html_text.replace(sentence, f'<span class="golden">{sentence}</span>')
-        
-        # Special handling for SOP keyword
-        html_text = re.sub(r'\bSOP\b', '<span class="sop">SOP</span>', html_text)
+        # Convert newlines to breaks
+        html_text = html_text.replace('\n', '<br>')
         
         return html_text
 
     def generate_cover_html(self, title, body_text, avatar_path, golden_sentences=[], bold_phrases=[], viewpoint_statements=[]):
+        """Generate cover page HTML - working correctly, no changes needed."""
         avatar_base64 = self.image_to_base64(avatar_path)
         processed_body = self.process_text_styling(body_text, golden_sentences, bold_phrases, viewpoint_statements)
+        
         html_template = """
         <!DOCTYPE html><html><head><meta charset="UTF-8"><style>
             @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&display=swap');
             * { margin: 0; padding: 0; box-sizing: border-box; }
-            body { width: 864px; height: 1184px; font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif; background: white; position: relative; overflow: hidden; }
+            body { width: 864px; height: 1152px; font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif; background: white; position: relative; overflow: hidden; }
             .gradient-header { position: absolute; top: 0; left: 0; right: 0; height: 350px; background: linear-gradient(180deg, #a8d8d0 0%, rgba(245, 163, 163, 0.8) 100%); z-index: 0; }
             .avatar-container { position: absolute; top: 205px; left: 75px; width: 245px; height: 245px; border-radius: 20px; overflow: hidden; background: #f5f5f5; z-index: 10; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
             .avatar-img { width: 100%; height: 100%; object-fit: cover; }
             .title { position: absolute; top: 515px; left: 60px; width: 696px; font-size: 68px; font-weight: 900; color: #000000; line-height: 1.2; text-transform: uppercase; letter-spacing: -1px; }
             .body-text { position: absolute; top: 780px; left: 60px; width: 750px; font-size: 32px; color: #333333; line-height: 48px; text-align: justify; letter-spacing: 0.5px; }
-            .golden, .bold, .sop { font-weight: 700; } .golden { color: #FF0000; }                 .viewpoint {
-                    display: block;
-                    margin-top: 20px;
-                    font-style: italic;
-                    color: #555555;
-                }
-                .comment-section {
-                    position: absolute;
-                    left: 57px;
-                    top: 723px;
-                    width: 753px;
-                    height: 48px;
-                    font-size: 24px;
-                    color: #999999;
-                    display: flex;
-                    align-items: center;
-                    gap: 10px;
-                }
+            .golden { color: #FF0000; font-weight: 500; }
+            .bold { font-weight: 700; color: #000000; }
+            .sop { font-weight: 700; color: #000000; }
+            .viewpoint { display: block; margin-top: 20px; font-style: italic; color: #555555; }
+            .comment-section { position: absolute; bottom: 40px; left: 60px; font-size: 24px; color: #999999; display: flex; align-items: center; gap: 10px; }
             .comment-icon { width: 24px; height: 24px; fill: #999999; }
         </style></head><body>
             <div class="gradient-header"></div>
@@ -102,9 +86,39 @@ class XHSTemplateGenerator:
         return Template(html_template).render(title=title, body_content=processed_body, avatar_data=avatar_base64)
 
     def generate_body_html(self, body_text, golden_sentences=[], bold_phrases=[], viewpoint_statements=[]):
-        """Generate body page HTML matching the content template"""
+        """Generate body page HTML - FIXED version for numbered lists."""
         
+        # Process the text with styling
         processed_text = self.process_text_styling(body_text, golden_sentences, bold_phrases, viewpoint_statements)
+        
+        # Fix numbered list processing - handle Chinese numbers and format correctly
+        # Pattern for numbers at beginning of line or after <br>
+        processed_text = re.sub(
+            r'(<br>)?(\d+)[\.、。]\s*',
+            r'\1<div class="list-item"><span class="number-marker">\2</span><div class="list-content">',
+            processed_text
+        )
+        
+        # Close the list-content divs before next item or at end
+        lines = processed_text.split('<br>')
+        fixed_lines = []
+        in_list = False
+        
+        for i, line in enumerate(lines):
+            if '<div class="list-item">' in line:
+                if in_list:
+                    # Close previous list item
+                    fixed_lines[-1] += '</div></div>'
+                in_list = True
+                fixed_lines.append(line)
+            else:
+                fixed_lines.append(line)
+        
+        # Close last list item if needed
+        if in_list and fixed_lines:
+            fixed_lines[-1] += '</div></div>'
+        
+        processed_text = '<br>'.join(fixed_lines)
         
         html_template = """
         <!DOCTYPE html>
@@ -113,32 +127,27 @@ class XHSTemplateGenerator:
             <meta charset="UTF-8">
             <style>
                 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700&display=swap');
-                
-                * {
-                    margin: 0;
-                    padding: 0;
-                    box-sizing: border-box;
+                * { margin: 0; padding: 0; box-sizing: border-box; }
+                body { 
+                    width: 864px; 
+                    height: 1152px; 
+                    font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif; 
+                    background: white; 
+                    position: relative;
+                    overflow: hidden;
                 }
-                
-            body { width: 864px; height: 1184px; font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif; background: white; position: relative; }
-                
                 .container {
                     padding: 80px;
                     height: 100%;
-                    display: flex;
-                    flex-direction: column;
+                    box-sizing: border-box;
                 }
-                
                 .content {
                     font-size: 32px;
                     color: #333333;
                     line-height: 54px;
                     text-align: justify;
                     letter-spacing: 0.5px;
-                    white-space: pre-wrap; /* Respect newlines from text processing */
                 }
-                
-                /* Red circles for numbered items */
                 .number-marker {
                     display: inline-block;
                     width: 36px;
@@ -152,40 +161,21 @@ class XHSTemplateGenerator:
                     font-weight: bold;
                     margin-right: 10px;
                     font-size: 24px;
+                    flex-shrink: 0;
                 }
-                
                 .list-item {
                     margin-bottom: 24px;
                     display: flex;
                     align-items: flex-start;
                 }
-                
                 .list-content {
                     flex: 1;
+                    line-height: 36px;
                 }
-                
-                /* Styling classes */
-                .golden {
-                    color: #FF0000;
-                    font-weight: 500;
-                }
-                
-                .bold {
-                    font-weight: 700;
-                    color: #000000;
-                }
-                
-                .sop {
-                    font-weight: 700;
-                    color: #000000;
-                }
-                
-                .viewpoint {
-                    display: block;
-                    margin: 24px 0;
-                    font-style: italic;
-                    color: #555555;
-                }
+                .golden { color: #FF0000; font-weight: 500; }
+                .bold { font-weight: 700; color: #000000; }
+                .sop { font-weight: 700; color: #000000; }
+                .viewpoint { display: block; margin: 24px 0; font-style: italic; color: #555555; }
             </style>
         </head>
         <body>
@@ -196,24 +186,10 @@ class XHSTemplateGenerator:
         </html>
         """
         
-        # Process numbered lists with red circles
-        processed_text = re.sub(
-            r'^(\d+)\.\s*',
-            r'<div class="list-item"><span class="number-marker">\1</span><div class="list-content">',
-            processed_text,
-            flags=re.MULTILINE
-        )
-        processed_text = re.sub(
-            r'(<div class="list-item">.*?</div>)(?=<br>|$)',
-            r'\1</div>',
-            processed_text
-        )
-        
-        template = Template(html_template)
-        return template.render(content=processed_text)
+        return Template(html_template).render(content=processed_text)
 
     def generate_back_cover_html(self, name, keyword, portrait_path):
-        """Generate a simplified back cover HTML matching the original design."""
+        """Generate back cover HTML - FIXED version matching the design."""
         
         portrait_base64 = self.image_to_base64(portrait_path)
         
@@ -227,48 +203,113 @@ class XHSTemplateGenerator:
                 * { margin: 0; padding: 0; box-sizing: border-box; }
                 body {
                     width: 864px;
-                    height: 1184px;
+                    height: 1152px;
                     font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
-                    background: #f7f7f7;
+                    background: #e8e8d8;
                     position: relative;
                 }
-                .portrait {
+                
+                /* Portrait frames like in the original */
+                .portrait-back {
                     position: absolute;
                     top: 225px;
-                    left: 86px;
-                    width: 691px;
-                    height: 582px;
+                    left: 39px;
+                    width: 638px;
+                    height: 509px;
+                    background: white;
+                    border-radius: 8px;
+                    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
                 }
+                
+                .portrait-front {
+                    position: absolute;
+                    top: 291px;
+                    left: 86px;
+                    width: 640px;
+                    height: 516px;
+                    background: white;
+                    border-radius: 8px;
+                    overflow: hidden;
+                    box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+                }
+                
+                .color-bar {
+                    position: absolute;
+                    top: 256px;
+                    left: 86px;
+                    width: 640px;
+                    height: 35px;
+                    background: #88a200;
+                    z-index: 5;
+                }
+                
+                .vertical-line {
+                    position: absolute;
+                    left: 86px;
+                    top: 256px;
+                    width: 2px;
+                    height: 551px;
+                    background: #88a200;
+                    z-index: 5;
+                }
+                
+                .portrait-img {
+                    width: 100%;
+                    height: 100%;
+                    object-fit: cover;
+                }
+                
                 .main-text {
                     position: absolute;
                     top: 885px;
                     left: 87px;
-                    width: 677px;
+                    width: 590px;
                     font-size: 68px;
                     font-weight: 900;
                     color: #88a200;
-                    text-align: left;
+                    line-height: 1.1;
                 }
+                
                 .sub-text {
                     position: absolute;
                     top: 1096px;
                     left: 87px;
-                    font-size: 36px;
+                    font-size: 32px;
                     color: #bf6271;
                     font-weight: 500;
+                }
+                
+                /* Title text with green background */
+                .title-label {
+                    position: absolute;
+                    top: 64px;
+                    left: 86px;
+                    padding: 8px 20px;
+                    background: #88a200;
+                    color: white;
+                    font-size: 24px;
+                    font-weight: 700;
+                    letter-spacing: 2px;
                 }
             </style>
         </head>
         <body>
-            <img src="{{ portrait_data }}" class="portrait" alt="Portrait">
+            <div class="title-label">帮助老板们从1-10打造自运转团队</div>
+            
+            <div class="portrait-back"></div>
+            <div class="color-bar"></div>
+            <div class="vertical-line"></div>
+            <div class="portrait-front">
+                <img src="{{ portrait_data }}" class="portrait-img" alt="Portrait">
+            </div>
+            
             <div class="main-text">{{ name }}总讲{{ keyword }}</div>
             <div class="sub-text">一起共同用{{ keyword }}建设高效组织</div>
         </body>
         </html>
         """
         
-        template = Template(html_template)
-        return template.render(
+        return Template(html_template).render(
             name=name,
             keyword=keyword,
             portrait_data=portrait_base64
