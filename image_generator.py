@@ -20,6 +20,13 @@ TITLE_FONT_SIZE = 68
 BODY_FONT_SIZE = 32
 LINE_SPACING = 16
 
+def get_actual_line_height(font):
+    """获取实际的行高（包括行间距）"""
+    # 使用一个标准字符来获取实际高度
+    bbox = font.getbbox("国")
+    char_height = bbox[3] - bbox[1]
+    return char_height + LINE_SPACING
+
 def wrap_text_char_by_char(text, font, max_width):
     """Wraps text to fit into the max_width, character by character, ignoring styling tags."""
     lines = []
@@ -55,14 +62,17 @@ def wrap_text_char_by_char(text, font, max_width):
 
 def draw_styled_and_justified_text(draw, pos, text, font, bold_font, max_width, default_fill="#333333"):
     """
-    Draws text with justification and handles styling tags, word wrapping, and typographic rules with a unified spacing model.
+    Draws text with justification and handles styling tags, word wrapping, and typographic rules.
     """
+    # 获取实际行高
+    line_height = get_actual_line_height(font)
+    
     # --- 1. Tokenize Text --- 
     if text.startswith('<VIEWPOINT>'):
         text = text[len('<VIEWPOINT>'):]
 
-    text = text.replace('\n', ' <NEWLINE> ')
-    tokens = re.split(r'(SOP|<RED>|</RED>|<BOLD>|</BOLD>|<VIEWPOINT>|</VIEWPOINT>| <NEWLINE> )|', text)
+    # 保留原始换行符
+    tokens = re.split(r'(SOP|<RED>|</RED>|<BOLD>|</BOLD>|<VIEWPOINT>|</VIEWPOINT>|\n)', text)
     
     styled_tokens = []
     is_red = False
@@ -74,15 +84,15 @@ def draw_styled_and_justified_text(draw, pos, text, font, bold_font, max_width, 
         elif token == '</RED>': is_red = False; continue
         elif token == '<BOLD>': is_bold = True; continue
         elif token == '</BOLD>': is_bold = False; continue
-        elif token == '<VIEWPOINT>': styled_tokens.append( ('<VIEWPOINT>', False, False) ); continue
+        elif token == '<VIEWPOINT>': styled_tokens.append(('<VIEWPOINT>', False, False)); continue
         elif token == '</VIEWPOINT>': continue
-        elif token == ' <NEWLINE> ': styled_tokens.append( ('\n', False, False) ); continue
+        elif token == '\n': styled_tokens.append(('\n', False, False)); continue
 
         if token == 'SOP':
-            styled_tokens.append( (token, is_bold, is_red) )
+            styled_tokens.append((token, is_bold, is_red))
         else:
             for char in token:
-                styled_tokens.append( (char, is_bold, is_red) )
+                styled_tokens.append((char, is_bold, is_red))
 
     # --- 2. Line Wrapping --- 
     lines = []
@@ -93,7 +103,7 @@ def draw_styled_and_justified_text(draw, pos, text, font, bold_font, max_width, 
         if token == '\n' or token == '<VIEWPOINT>':
             if current_line:
                 lines.append(current_line)
-            lines.append([(token, False, False)]) # Represent newline/viewpoint as a special line
+            lines.append([(token, False, False)])  # 特殊标记行
             current_line = []
             current_width = 0
             continue
@@ -108,17 +118,19 @@ def draw_styled_and_justified_text(draw, pos, text, font, bold_font, max_width, 
         else:
             current_line.append((token, bold, red))
             current_width += token_width
+    
     if current_line:
         lines.append(current_line)
 
-    # --- 3. Typographic Corrections --- 
-    punctuation = ('.', ',', '。', '，', '!', '?', '！', '？')
+    # --- 3. Typographic Corrections (保持不变) --- 
+    punctuation = ('.', ',', '。', '，', '!', '?', '！', '？', ':', '：')
     corrected_lines = []
     for i, line in enumerate(lines):
         if line and line[0][0] in ('\n', '<VIEWPOINT>'):
             corrected_lines.append(line)
             continue
         
+        # 标点符号不能出现在行首
         if i > 0 and line and line[0][0] in punctuation:
             if corrected_lines:
                 for j in range(len(corrected_lines) - 1, -1, -1):
@@ -130,32 +142,62 @@ def draw_styled_and_justified_text(draw, pos, text, font, bold_font, max_width, 
 
     # --- 4. Drawing Logic --- 
     y = pos[1]
-    line_content_height = font.getmetrics()[0] + font.getmetrics()[1]
 
     for i, line in enumerate(corrected_lines):
-        # Handle paragraph breaks
+        # 处理段落换行
         if line and line[0][0] in ('\n', '<VIEWPOINT>'):
-            y += LINE_SPACING # Add only the paragraph spacing
+            y += LINE_SPACING  # 只添加段落间距
             continue
 
         x = pos[0]
         line_width = sum((bold_font if bold else font).getbbox(token)[2] for token, bold, red in line)
 
+        # 计算字符间距（用于两端对齐）
         space_to_add = 0
         if i < len(corrected_lines) - 1 and len(line) > 1 and line_width > 0.7 * max_width:
-            total_space_to_add = max_width - line_width
-            if total_space_to_add > 0:
-                space_to_add = total_space_to_add / (len(line) - 1)
+            next_line = corrected_lines[i + 1] if i + 1 < len(corrected_lines) else None
+            # 不对段落最后一行进行两端对齐
+            if next_line and next_line[0][0] not in ('\n', '<VIEWPOINT>'):
+                total_space_to_add = max_width - line_width
+                if total_space_to_add > 0:
+                    space_to_add = total_space_to_add / (len(line) - 1)
         
+        # 绘制每个字符
         for token, bold, red in line:
             current_font = bold_font if bold else font
             current_fill = "#FF0000" if red else default_fill
             draw.text((x, y), token, font=current_font, fill=current_fill)
             x += current_font.getbbox(token)[2] + space_to_add
         
-        # Advance y by the height of the line content plus the line spacing
-        y += line_content_height + LINE_SPACING
-
+        # 移动到下一行
+        y += line_height
+def get_text_height(text, font, max_width):
+    """计算文本渲染后的实际高度"""
+    line_height = get_actual_line_height(font)
+    
+    # 简化的行数计算
+    lines = []
+    current_width = 0
+    line_count = 1
+    
+    # 分割文本并计算行数
+    paragraphs = text.split('\n')
+    
+    for para_idx, paragraph in enumerate(paragraphs):
+        if para_idx > 0:  # 段落之间的换行
+            line_count += 1
+        
+        current_width = 0
+        for char in paragraph:
+            char_width = font.getbbox(char)[2]
+            if current_width + char_width > max_width and current_width > 0:
+                line_count += 1
+                current_width = char_width
+            else:
+                current_width += char_width
+    
+    return line_count * line_height
+    
 def get_paragraph_height(paragraph, font, max_width):
     """Calculates the height of a paragraph after wrapping, consistent with the drawing logic."""
     lines = wrap_text_char_by_char(paragraph, font, max_width)
@@ -173,41 +215,28 @@ def get_sentence_height(sentence, font, max_width):
     return len(lines) * line_height
 
 def split_cover_and_body(all_body_paragraphs, font, text_area_dims):
+    """分割封面和正文内容"""
     max_width, max_height = text_area_dims
-    cover_paragraphs = []
-    remaining_paragraphs = []
+    cover_text = []
+    remaining_text = []
     current_height = 0
-
+    
     for i, paragraph in enumerate(all_body_paragraphs):
-        paragraph_height = get_paragraph_height(paragraph, font, max_width)
-        if current_height + paragraph_height <= max_height:
-            cover_paragraphs.append(paragraph)
-            current_height += paragraph_height
+        # 计算段落高度
+        para_height = get_text_height(paragraph, font, max_width)
+        
+        if current_height + para_height <= max_height:
+            cover_text.append(paragraph)
+            current_height += para_height
         else:
-            remaining_paragraphs = all_body_paragraphs[i:]
+            # 剩余段落
+            remaining_text = all_body_paragraphs[i:]
             break
-    else:
-        remaining_paragraphs = []
-
-    if cover_paragraphs:
-        return "\n".join(cover_paragraphs), "\n".join(remaining_paragraphs)
-
-    full_text = "\n".join(all_body_paragraphs)
-    sentences = split_into_sentences(full_text)
     
-    cover_sentences = []
-    current_height = 0
+    if not remaining_text:
+        remaining_text = []
     
-    for i, sentence in enumerate(sentences):
-        sentence_height = get_sentence_height(sentence, font, max_width)
-        if current_height + sentence_height <= max_height:
-            cover_sentences.append(sentence)
-            current_height += sentence_height
-        else:
-            remaining_text = "".join(sentences[i:])
-            return "".join(cover_sentences), remaining_text
-            
-    return "".join(cover_sentences), ""
+    return "\n".join(cover_text), "\n".join(remaining_text)
 
 def split_into_sentences(text):
     """Splits text into sentences, keeping the delimiters and ensuring no text is lost."""
@@ -229,33 +258,81 @@ def split_into_sentences(text):
     return sentences
 
 def split_text_into_pages(text, font, text_area_dims):
-    """Splits text into pages, respecting sentence boundaries."""
+    """将文本分割成多页"""
+    if not text:
+        return []
+    
     max_width, max_height = text_area_dims
     pages = []
     
-    if not text:
-        return pages
-
-    sentences = split_into_sentences(text)
-    
-    current_page_sentences = []
+    # 按段落分割
+    paragraphs = text.split('\n')
+    current_page = []
     current_height = 0
-
-    for sentence in sentences:
-        sentence_height = get_sentence_height(sentence, font, max_width)
-        
-        if current_height + sentence_height <= max_height:
-            current_page_sentences.append(sentence)
-            current_height += sentence_height
-        else:
-            pages.append("".join(current_page_sentences))
-            current_page_sentences = [sentence]
-            current_height = sentence_height
+    
+    for paragraph in paragraphs:
+        if not paragraph.strip():  # 空段落
+            continue
             
-    if current_page_sentences:
-        pages.append("".join(current_page_sentences))
+        para_height = get_text_height(paragraph, font, max_width)
         
+        if current_height + para_height <= max_height:
+            current_page.append(paragraph)
+            current_height += para_height
+        else:
+            # 如果当前段落太长，需要分割
+            if not current_page and para_height > max_height:
+                # 段落太长，需要按句子分割
+                sentences = split_into_sentences(paragraph)
+                sentence_page = []
+                sentence_height = 0
+                
+                for sentence in sentences:
+                    sent_height = get_text_height(sentence, font, max_width)
+                    if sentence_height + sent_height <= max_height:
+                        sentence_page.append(sentence)
+                        sentence_height += sent_height
+                    else:
+                        if sentence_page:
+                            pages.append("".join(sentence_page))
+                        sentence_page = [sentence]
+                        sentence_height = sent_height
+                
+                if sentence_page:
+                    current_page = sentence_page
+                    current_height = sentence_height
+            else:
+                # 保存当前页
+                if current_page:
+                    pages.append("\n".join(current_page))
+                current_page = [paragraph]
+                current_height = para_height
+    
+    # 保存最后一页
+    if current_page:
+        pages.append("\n".join(current_page))
+    
     return pages
+
+def add_line_breaks_for_rules(text):
+    """在特定关键词前添加换行符"""
+    # 修正正则表达式
+    patterns = [
+        (r'(?<=[。！？])\s*(?=首先[，、])', '\n'),  # 首先前换行
+        (r'(?<=[。！？])\s*(?=其次[，、])', '\n'),  # 其次前换行
+        (r'(?<=[。！？])\s*(?=然后[，、])', '\n'),  # 然后前换行
+        (r'(?<=[。！？])\s*(?=最后[，、])', '\n'),  # 最后前换行
+        (r'(?<=[。！？])\s*(?=\d+[\.、])', '\n'),   # 数字列表前换行
+    ]
+    
+    processed_text = text
+    for pattern, replacement in patterns:
+        processed_text = re.sub(pattern, replacement, processed_text)
+    
+    # 清理多余的空行
+    processed_text = re.sub(r'\n\n+', '\n', processed_text)
+    
+    return processed_text.strip()
 
 def create_cover(title, cover_body_text, template_path, avatar_path, output_path):
     base = Image.open(template_path).convert('RGBA')
@@ -275,12 +352,7 @@ def create_cover(title, cover_body_text, template_path, avatar_path, output_path
     base.save(output_path)
     print(f"Generated cover: {output_path}")
 
-def add_line_breaks_for_rules(text):
-    """Adds newline characters before specific keywords and list items for formatting."""
-    import re
-    pattern = re.compile(r'(?<!\S)((?:首先|其次|然后|最后)，?|\d+\.\s?|[一二三四五六七八九十]+、)\s*')
-    processed_text = pattern.sub(r'\n\1 ', text)
-    return processed_text.lstrip()
+
 
 def create_body_page(text, template_path, output_path):
     base = Image.open(template_path).convert('RGBA')
