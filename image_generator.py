@@ -203,9 +203,22 @@ class XHSTemplateGenerator:
                     color: #bf6271;
                     font-weight: 500;
                 }
+                .header-text {
+                    position: absolute;
+                    left: 67px;
+                    top: 47px;
+                    width: 633px;
+                    height: 121px;
+                    font-weight: bold;
+                    font-size: 48px;
+                    color: rgb(136, 162, 0);
+                    text-align: center;
+                    line-height: 1.5;
+                }
             </style>
         </head>
         <body>
+            <div class="header-text">帮助老板们从 1-10 打造自运转团队</div>
             <img src="{{ portrait_data }}" class="portrait" alt="Portrait">
             <div class="main-text">{{ name }}总讲{{ keyword }}</div>
             <div class="divider-line"></div>

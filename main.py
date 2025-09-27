@@ -42,7 +42,9 @@ def apply_styling_markup(text, golden_sentences, bold_phrases, viewpoint_stateme
     # Apply red tags
     for sentence in golden_sentences:
         if sentence and sentence in result:
-            result = result.replace(sentence, f"<RED>{sentence}</RED>")
+            # Clean newlines within the sentence before wrapping
+            clean_sentence = sentence.replace('\n', ' ')
+            result = result.replace(sentence, f"<RED>{clean_sentence}</RED>")
     return result
 
 async def main():
