@@ -56,7 +56,11 @@ class XHSTemplateGenerator:
         
         # Special handling for SOP keyword
         html_text = re.sub(r'\bSOP\b', '<span class="sop">SOP</span>', html_text)
-        html_text = html_text.replace('\n', '<br>')
+        
+        # Convert newlines to paragraphs for better flow control
+        paragraphs = html_text.split('\n')
+        html_text = ''.join([f'<p>{p.strip()}</p>' for p in paragraphs if p.strip()])
+        
         return html_text
 
     def generate_cover_html(self, title, body_text, avatar_path, golden_sentences=[], bold_phrases=[], viewpoint_statements=[]):
@@ -72,8 +76,24 @@ class XHSTemplateGenerator:
             .avatar-img { width: 100%; height: 100%; object-fit: cover; }
             .title { position: absolute; top: 515px; left: 60px; width: 696px; font-size: 68px; font-weight: 900; color: #000000; line-height: 1.2; text-transform: uppercase; letter-spacing: -1px; }
             .body-text { position: absolute; top: 780px; left: 60px; width: 750px; font-size: 32px; color: #333333; line-height: 48px; text-align: justify; letter-spacing: 0.5px; }
-            .golden, .bold, .sop { font-weight: 700; } .golden { color: #FF0000; } .viewpoint { display: block; margin-top: 20px; padding-top: 20px; font-style: italic; color: #555555; }
-            .comment-section { position: absolute; bottom: 40px; left: 60px; font-size: 24px; color: #999999; display: flex; align-items: center; gap: 10px; }
+            .golden, .bold, .sop { font-weight: 700; } .golden { color: #FF0000; }                 .viewpoint {
+                    display: block;
+                    margin-top: 20px;
+                    font-style: italic;
+                    color: #555555;
+                }
+                .comment-section {
+                    position: absolute;
+                    bottom: 40px;
+                    right: 60px;
+                    width: 750px; /* Match body text width */
+                    font-size: 24px;
+                    color: #999999;
+                    display: flex;
+                    align-items: center;
+                    justify-content: flex-end; /* Align to the right */
+                    gap: 10px;
+                }
             .comment-icon { width: 24px; height: 24px; fill: #999999; }
         </style></head><body>
             <div class="gradient-header"></div>
@@ -172,9 +192,6 @@ class XHSTemplateGenerator:
                 .viewpoint {
                     display: block;
                     margin: 24px 0;
-                    padding: 20px;
-                    background: #f8f8f8;
-                    border-left: 4px solid #88a200;
                     font-style: italic;
                     color: #555555;
                 }
@@ -268,7 +285,7 @@ class XHSTemplateGenerator:
                 
                 .color-bar {
                     position: absolute;
-                    top: 31px;
+                    top: 0;
                     left: 0;
                     right: 0;
                     height: 35px;
@@ -312,7 +329,7 @@ class XHSTemplateGenerator:
                 
                 .footer-text {
                     position: absolute;
-                    bottom: 60px;
+                    bottom: 30px;
                     left: 87px;
                     font-size: 28px;
                     color: #bf6271;
