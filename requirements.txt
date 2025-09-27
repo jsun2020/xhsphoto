@@ -1,4 +1,1 @@
-requests
-python-dotenv
-playwright
-Pillow
+openai

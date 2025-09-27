@@ -3,65 +3,75 @@ import os
 import re
 
 # --- Configuration & Constants ---
-# NOTE: These coordinates are ESTIMATES. They may need fine-tuning.
-COVER_AVATAR_BOX = (60, 60, 310, 310)  # Estimated box for the avatar on the cover
-COVER_TEXT_AREA = (60, 515, 760, 705) # Estimated box for the title text
-BODY_TEXT_AREA = (80, 80, 784, 1104)   # Estimated box for the body text
-BACK_COVER_TEXT_AREA = (80, 800, 800, 900) # Estimated box for the back cover text
+COVER_AVATAR_BOX = (75, 205, 320, 450)
+COVER_TITLE_AREA = (60, 515, 756, 705)
+COVER_BODY_TEXT_AREA = (60, 780, 810, 1104)
+BODY_TEXT_AREA = (80, 80, 784, 1104)
 
-# NOTE: A valid Chinese font path is required.
-# For Windows:
+# --- Font Configuration ---
 FONT_PATH = 'C:/Windows/Fonts/msyh.ttc'
-# For MacOS:
-# FONT_PATH = '/System/Library/Fonts/PingFang.ttc'
+BOLD_FONT_PATH = 'C:/Windows/Fonts/msyhbd.ttc'
 if not os.path.exists(FONT_PATH):
-    # Fallback for other systems, may not support Chinese characters.
     FONT_PATH = 'arial.ttf'
+if not os.path.exists(BOLD_FONT_PATH):
+    BOLD_FONT_PATH = FONT_PATH
 
 TITLE_FONT_SIZE = 68
 BODY_FONT_SIZE = 32
-LINE_SPACING = 28
+LINE_SPACING = 24
 
-def draw_justified_text(draw, pos, text, font, fill, max_width):
-    """Draws justified text, respecting explicit newline characters for paragraphs."""
+def draw_styled_and_justified_text(draw, pos, text, font, bold_font, max_width, default_fill="#333333"):
+    """
+    Draws text with justification and handles <RED> and <BOLD> styling tags.
+    """
+    styled_chars = []
+    is_red = False
+    is_bold = False
+    parts = re.split(r'(<RED>|</RED>|<BOLD>|</BOLD>)', text)
+
+    for part in parts:
+        if not part: continue
+        if part == '<RED>': is_red = True; continue
+        elif part == '</RED>': is_red = False; continue
+        elif part == '<BOLD>': is_bold = True; continue
+        elif part == '</BOLD>': is_bold = False; continue
+        for char in part:
+            styled_chars.append((char, is_bold, is_red))
+
+    lines = []
+    current_line = []
+    current_width = 0
+    for char, bold, red in styled_chars:
+        current_font = bold_font if bold else font
+        char_width = current_font.getbbox(char)[2]
+        if current_width + char_width > max_width and current_line:
+            lines.append(current_line)
+            current_line = [(char, bold, red)]
+            current_width = char_width
+        else:
+            current_line.append((char, bold, red))
+            current_width += char_width
+    if current_line:
+        lines.append(current_line)
+
     y = pos[1]
-    paragraphs = text.split('\n')
+    for i, line in enumerate(lines):
+        x = pos[0]
+        line_width = sum((bold_font if bold else font).getbbox(char)[2] for char, bold, red in line)
 
-    for paragraph in paragraphs:
-        paragraph = paragraph.strip()
-        if not paragraph:
-            continue
-
-        lines = wrap_text_char_by_char(paragraph, font, max_width)
-
-        if not lines:
-            continue
-
-        for i, line in enumerate(lines):
-            x = pos[0]
-            
-            if i < len(lines) - 1 and len(line) > 1:
-                line_width = font.getbbox(line)[2]
-                total_space_to_add = max_width - line_width
+        space_to_add = 0
+        if i < len(lines) - 1 and len(line) > 1:
+            total_space_to_add = max_width - line_width
+            if total_space_to_add > 0:
                 space_to_add = total_space_to_add / (len(line) - 1)
-
-                for char in line:
-                    draw.text((x, y), char, font=font, fill=fill)
-                    x += font.getbbox(char)[2] + space_to_add
-            else:
-                draw.text((x, y), line, font=font, fill=fill)
-
-            # Use the ORIGINAL line spacing logic as requested by the user
-            y += font.getbbox(line)[3] + LINE_SPACING
-
-def add_line_breaks_for_rules(text):
-    """Adds newline characters before specific keywords and list items for formatting."""
-    import re
-    # This pattern now also matches surrounding whitespace (\s*) to prevent double newlines.
-    pattern = re.compile(r'\s*((?:首先|其次|然后|最后)，|\d+\.\s?|[一二三四五六七八九十]+、)\s*')
-    # The replacement ensures a single newline before the item and a single space after.
-    processed_text = pattern.sub(r'\n\1 ', text)
-    return processed_text.lstrip()
+        
+        for char, bold, red in line:
+            current_font = bold_font if bold else font
+            current_fill = "#FF0000" if red else default_fill
+            draw.text((x, y), char, font=current_font, fill=current_fill)
+            x += current_font.getbbox(char)[2] + space_to_add
+        
+        y += font.getmetrics()[0] + font.getmetrics()[1] + LINE_SPACING
 
 def wrap_text_char_by_char(text, font, max_width):
     """Wraps text to fit into the max_width, character by character."""
@@ -182,60 +192,75 @@ def split_text_into_pages(text, font, text_area_dims):
         
     return pages
 
-# --- New, more detailed constants for the cover ---
-COVER_AVATAR_BOX = (75, 205, 320, 450)
-COVER_TITLE_AREA = (60, 515, 756, 705) # Re-estimated for title position 2
-COVER_BODY_TEXT_AREA = (60, 780, 810, 1104) # New area for initial body text position 3
-
-
 def create_cover(title, cover_body_text, template_path, avatar_path, output_path):
-    """Generates the cover image with corrected layout (avatar, title, initial body text)."""
     base = Image.open(template_path).convert('RGBA')
     avatar = Image.open(avatar_path).convert('RGBA')
     draw = ImageDraw.Draw(base)
 
-    # 1. Handle Avatar (Square)
     avatar = avatar.resize((COVER_AVATAR_BOX[2] - COVER_AVATAR_BOX[0], COVER_AVATAR_BOX[3] - COVER_AVATAR_BOX[1]), Image.LANCZOS)
-    base.paste(avatar, COVER_AVATAR_BOX, avatar) # Paste the square avatar directly
+    base.paste(avatar, COVER_AVATAR_BOX, avatar)
 
-    # 2. Draw Main Title (with wrapping, justification, and uppercase)
-    title = title.upper()
     title_font = ImageFont.truetype(FONT_PATH, TITLE_FONT_SIZE)
-    draw_justified_text(draw, (COVER_TITLE_AREA[0], COVER_TITLE_AREA[1]), title, title_font, "#000000", COVER_TITLE_AREA[2] - COVER_TITLE_AREA[0])
+    draw_styled_and_justified_text(draw, (COVER_TITLE_AREA[0], COVER_TITLE_AREA[1]), title.upper(), title_font, title_font, COVER_TITLE_AREA[2] - COVER_TITLE_AREA[0], default_fill="#000000")
 
-    # 3. Draw Initial Body Text (with wrapping)
     body_font = ImageFont.truetype(FONT_PATH, BODY_FONT_SIZE)
-    wrapped_cover_body = "\n".join(wrap_text_char_by_char(cover_body_text, body_font, COVER_BODY_TEXT_AREA[2] - COVER_BODY_TEXT_AREA[0]))
-    draw.text((COVER_BODY_TEXT_AREA[0], COVER_BODY_TEXT_AREA[1]), wrapped_cover_body, font=body_font, fill="#333333", spacing=LINE_SPACING)
+    bold_body_font = ImageFont.truetype(BOLD_FONT_PATH, BODY_FONT_SIZE)
+    draw_styled_and_justified_text(draw, (COVER_BODY_TEXT_AREA[0], COVER_BODY_TEXT_AREA[1]), cover_body_text, body_font, bold_body_font, COVER_BODY_TEXT_AREA[2] - COVER_BODY_TEXT_AREA[0])
 
     base.save(output_path)
-    print(f"Generated corrected cover: {output_path}")
+    print(f"Generated cover: {output_path}")
 
 def create_body_page(text, template_path, output_path):
-    """Generates a content page with justified text and rule-based line breaks."""
     base = Image.open(template_path).convert('RGBA')
     draw = ImageDraw.Draw(base)
-    font = ImageFont.truetype(FONT_PATH, BODY_FONT_SIZE)
+    body_font = ImageFont.truetype(FONT_PATH, BODY_FONT_SIZE)
+    bold_body_font = ImageFont.truetype(BOLD_FONT_PATH, BODY_FONT_SIZE)
 
     max_width = BODY_TEXT_AREA[2] - BODY_TEXT_AREA[0]
-    
-    # Apply formatting rules to insert line breaks before drawing
-    formatted_text = add_line_breaks_for_rules(text)
-
-    draw_justified_text(
-        draw,
-        (BODY_TEXT_AREA[0], BODY_TEXT_AREA[1]),
-        formatted_text,
-        font,
-        "#333333",
-        max_width
-    )
+    draw_styled_and_justified_text(draw, (BODY_TEXT_AREA[0], BODY_TEXT_AREA[1]), text, body_font, bold_body_font, max_width)
 
     base.save(output_path)
     print(f"Generated: {output_path}")
 
+def create_back_cover(name, core_keyword, character_portrait_path, template_path, output_path):
+    base = Image.open(template_path).convert('RGBA')
+    portrait_img = Image.open(character_portrait_path).convert('RGBA')
+    draw = ImageDraw.Draw(base)
+    
+    body_font = ImageFont.truetype(FONT_PATH, BODY_FONT_SIZE)
+    title_font = ImageFont.truetype(FONT_PATH, TITLE_FONT_SIZE)
+
+    coords1 = (39, 225, 677, 734)
+    coords2 = (86, 291, 726, 807)
+    color_bar_coords = (86, 256, 726, 291)
+
+    size1 = (coords1[2] - coords1[0], coords1[3] - coords1[1])
+    portrait1 = portrait_img.resize(size1, Image.LANCZOS)
+
+    size2 = (coords2[2] - coords2[0], coords2[3] - coords2[1])
+    portrait2 = portrait_img.resize(size2, Image.LANCZOS)
+
+    base.paste(portrait1, (coords1[0], coords1[1]), portrait1)
+    
+    draw.rectangle(color_bar_coords, fill=(136, 162, 0))
+
+    base.paste(portrait2, (coords2[0], coords2[1]), portrait2)
+
+    draw.line([(86, 256), (86, 807)], fill=(136, 162, 0), width=2)
+
+    text1_box = (87, 885, 677, 1000)
+    text1 = f"{name}总讲{core_keyword}"
+    color1 = (136, 162, 0)
+    draw_text_in_box(draw, text1_box, text1, title_font, color1)
+
+    text2 = f"一起共同用{core_keyword}建设高效组织"
+    color2 = (191, 98, 113)
+    draw.text((87, 1096), text2, font=body_font, fill=color2)
+
+    base.save(output_path)
+    print(f"Generated back cover: {output_path}")
+
 def draw_text_in_box(draw, box, text, font, fill):
-    """Draws text horizontally and vertically centered in a given bounding box."""
     text_bbox = font.getbbox(text)
     text_width = text_bbox[2] - text_bbox[0]
     text_height = text_bbox[3] - text_bbox[1]
@@ -244,56 +269,6 @@ def draw_text_in_box(draw, box, text, font, fill):
     box_height = box[3] - box[1]
     
     x = box[0] + (box_width - text_width) / 2
-    y = box[1] + (box_height - text_height) / 2 - text_bbox[1] # Adjust for font descent
+    y = box[1] + (box_height - text_height) / 2 - text_bbox[1]
     
     draw.text((x, y), text, font=font, fill=fill)
-
-def create_back_cover(name, core_keyword, character_portrait_path, template_path, output_path):
-    """Generates the back cover with precise overlapping images and centered text."""
-    base = Image.open(template_path).convert('RGBA')
-    portrait_img = Image.open(character_portrait_path).convert('RGBA')
-    draw = ImageDraw.Draw(base)
-    
-    # --- Fonts ---
-    body_font = ImageFont.truetype(FONT_PATH, BODY_FONT_SIZE)
-    title_font = ImageFont.truetype(FONT_PATH, TITLE_FONT_SIZE) # Font for the first text
-
-    # --- 1. Image Logic ---
-    # Define coordinates
-    coords1 = (39, 225, 677, 734)
-    coords2 = (86, 291, 726, 807) # User updated
-    color_bar_coords = (86, 256, 726, 291) # User updated
-
-    # Resize portraits
-    size1 = (coords1[2] - coords1[0], coords1[3] - coords1[1])
-    portrait1 = portrait_img.resize(size1, Image.LANCZOS)
-
-    size2 = (coords2[2] - coords2[0], coords2[3] - coords2[1])
-    portrait2 = portrait_img.resize(size2, Image.LANCZOS)
-
-    # Paste first (bottom) image
-    base.paste(portrait1, (coords1[0], coords1[1]), portrait1)
-    
-    # Draw the dark green color bar
-    draw.rectangle(color_bar_coords, fill=(136, 162, 0))
-
-    # Paste second (top) image, which will correctly overlap the color bar
-    base.paste(portrait2, (coords2[0], coords2[1]), portrait2)
-
-    # Add the vertical border line
-    draw.line([(86, 256), (86, 807)], fill=(136, 162, 0), width=2)
-
-    # --- 2. Text Description 1 ---
-    text1_box = (87, 885, 677, 1000) # User updated
-    text1 = f"{name}总讲{core_keyword}"
-    color1 = (136, 162, 0)
-    draw_text_in_box(draw, text1_box, text1, title_font, color1) # Use title_font
-
-    # --- 3. Text Description 2 ---
-    text2 = f"一起共同用{core_keyword}建设高效组织"
-    color2 = (191, 98, 113)
-    # Position left-aligned at the top of the new bounding box.
-    draw.text((87, 1096), text2, font=body_font, fill=color2)
-
-    base.save(output_path)
-    print(f"Generated back cover: {output_path}")

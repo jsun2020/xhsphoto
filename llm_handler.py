@@ -1,46 +1,83 @@
 import os
-import requests
+import json
+from openai import OpenAI
 from dotenv import load_dotenv
 
 load_dotenv()
 
-DEEPSEEK_API_KEY = os.getenv("DEEPSEEK_API_KEY")
-DEEPSEEK_API_URL = "https://api.deepseek.com/v1/chat/completions"
+# It's good practice to load the API key from environment variables
+client = OpenAI(api_key=os.getenv("DEEPSEEK_API_KEY"), base_url="https://api.deepseek.com/v1")
 
-def get_golden_sentences(text):
-    if not DEEPSEEK_API_KEY:
-        print("Warning: DEEPSEEK_API_KEY not found. Skipping AI highlighting.")
-        return text
+def get_styled_text_data(text):
+    """
+    Calls the DeepSeek LLM with function calling to extract golden sentences and bold phrases.
+    """
+    if not os.getenv("DEEPSEEK_API_KEY"):
+        print("Warning: DEEPSEEK_API_KEY not found. Skipping AI styling.")
+        return [], []
 
-    headers = {
-        "Content-Type": "application/json",
-        "Authorization": f"Bearer {DEEPSEEK_API_KEY}",
-    }
+    tools = [
+        {
+            "type": "function",
+            "function": {
+                "name": "extract_styles",
+                "description": "Extracts golden sentences and bold phrases from a text.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "golden_sentences": {
+                            "type": "array",
+                            "items": {"type": "string"},
+                            "description": "Key sentences that convey the main message or conclusion."
+                        },
+                        "bold_phrases": {
+                            "type": "array",
+                            "items": {"type": "string"},
+                            "description": "Keywords or key terms that are being introduced or defined."
+                        }
+                    },
+                    "required": ["golden_sentences", "bold_phrases"]
+                }
+            }
+        }
+    ]
 
-    data = {
-        "model": "deepseek-chat",
-        "messages": [
-            {
-                "role": "system",
-                "content": "You are a helpful assistant that extracts key sentences from a given text.",
-            },
-            {"role": "user", "content": f"Extract the key sentences from the following text: {text}"},
-        ],
-    }
+    messages = [
+        {
+            "role": "system",
+            "content": "You are an expert in content analysis. Your task is to analyze the given article and extract the key sentences and phrases. You must identify two types of text: 1. Golden Sentences: These are the most important sentences that convey the main message, conclusion, or key takeaway of a paragraph. They are the core insights the reader should remember. 2. Bold Phrases: These are the keywords or key terms that are being introduced or defined, usually at the beginning of a list or a section. Please return the identified sentences and phrases by calling the extract_styles function with the appropriate arguments."
+        },
+        {
+            "role": "user",
+            "content": text
+        }
+    ]
 
     try:
-        response = requests.post(DEEPSEEK_API_URL, headers=headers, json=data)
-        response.raise_for_status()  # Raise an exception for bad status codes
+        response = client.chat.completions.create(
+            model="deepseek-chat",
+            messages=messages,
+            tools=tools,
+            tool_choice="auto"
+        )
         
-        # Assuming the API returns the key sentences in the response
-        # You might need to adjust the parsing based on the actual API response
-        key_sentences = response.json()['choices'][0]['message']['content']
-        
-        # Highlight the key sentences in the original text
-        for sentence in key_sentences.split('\n'):
-            text = text.replace(sentence, f'<span class="highlight">{sentence}</span>')
-        return text
+        response_message = response.choices[0].message
+        tool_calls = response_message.tool_calls
 
-    except requests.exceptions.RequestException as e:
+        if tool_calls:
+            for tool_call in tool_calls:
+                function_name = tool_call.function.name
+                if function_name == 'extract_styles':
+                    function_args = json.loads(tool_call.function.arguments)
+                    golden_sentences = function_args.get("golden_sentences", [])
+                    bold_phrases = function_args.get("bold_phrases", [])
+                    print("--- AI Styling Data ---")
+                    print(f"Golden Sentences: {golden_sentences}")
+                    print(f"Bold Phrases: {bold_phrases}")
+                    print("-----------------------")
+                    return golden_sentences, bold_phrases
+
+    except Exception as e:
         print(f"Error calling DeepSeek API: {e}")
-        return text
+    
+    return [], []
