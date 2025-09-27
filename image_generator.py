@@ -25,7 +25,10 @@ def draw_styled_and_justified_text(draw, pos, text, font, bold_font, max_width, 
     Draws text with justification and handles styling tags, word wrapping, and typographic rules.
     """
     # --- 1. Tokenize Text --- 
-    # Handle SOP as a single token, and also handle tags
+    # Handle initial viewpoint tag
+    if text.startswith('<VIEWPOINT>'):
+        text = text[len('<VIEWPOINT>'):]
+
     tokens = re.split(r'(SOP|<RED>|</RED>|<BOLD>|</BOLD>|<VIEWPOINT>|</VIEWPOINT>)', text)
     
     styled_tokens = []
@@ -95,7 +98,7 @@ def draw_styled_and_justified_text(draw, pos, text, font, bold_font, max_width, 
     y = pos[1]
     for i, line in enumerate(corrected_lines):
         if line and line[0][0] == '\n':
-            y += font.getmetrics()[0] + font.getmetrics()[1] + LINE_SPACING
+            y += LINE_SPACING # Correct paragraph spacing
             continue
 
         x = pos[0]

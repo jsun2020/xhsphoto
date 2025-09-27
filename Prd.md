@@ -26,6 +26,7 @@ To create an AI-driven engine that automatically transforms any text manuscript 
             *   **Word-Wrapping:** Prevents specific keywords (e.g., "SOP") from being split across lines.
             *   **Smart Justification:** Left-aligns short lines of text to avoid awkward spacing.
             *   **Dangling Punctuation:** Prevents lines from starting with punctuation marks.
+            *   **Consistent Spacing:** Ensures that the spacing between paragraphs is consistent with the line spacing.
     5.  **Core Generation Flow:** Utilizes Gemini CLI to invoke the Playwright MCP for screenshotting, saving the output in sequential order.
     6.  **Complete Engineering Deliverables:** Includes all required documentation (`manual.md`, `dev_log.md`, `experience.md`) and a clean, well-documented Git commit history.
     7.  **Automatic Title Formatting:**
