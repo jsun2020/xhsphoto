@@ -20,11 +20,47 @@ TITLE_FONT_SIZE = 68
 BODY_FONT_SIZE = 32
 LINE_SPACING = 16
 
+def wrap_text_char_by_char(text, font, max_width):
+    """Wraps text to fit into the max_width, character by character, ignoring styling tags."""
+    lines = []
+    current_line = ""
+    current_width = 0
+
+    # Tokenize by tags to handle them separately from text
+    tokens = re.split(r'(<.*?>)', text)
+
+    for token in tokens:
+        if not token: continue
+
+        if token.startswith('<') and token.endswith('>'):
+            # It's a tag, just append it to the current line
+            current_line += token
+            continue
+
+        # It's text, process it character by character
+        for char in token:
+            char_width = font.getbbox(char)[2]
+            if current_width + char_width > max_width and current_line:
+                lines.append(current_line)
+                current_line = char
+                current_width = char_width
+            else:
+                current_line += char
+                current_width += char_width
+    
+    if current_line:
+        lines.append(current_line)
+
+    return lines
+
 def draw_styled_and_justified_text(draw, pos, text, font, bold_font, max_width, default_fill="#333333"):
     """
     Draws text with justification and handles styling tags, word wrapping, and typographic rules with a unified spacing model.
     """
-    # --- 1. Tokenize Text ---
+    # --- 1. Tokenize Text --- 
+    if text.startswith('<VIEWPOINT>'):
+        text = text[len('<VIEWPOINT>'):]
+
     text = text.replace('\n', ' <NEWLINE> ')
     tokens = re.split(r'(SOP|<RED>|</RED>|<BOLD>|</BOLD>|<VIEWPOINT>|</VIEWPOINT>| <NEWLINE> )|', text)
     
@@ -48,12 +84,10 @@ def draw_styled_and_justified_text(draw, pos, text, font, bold_font, max_width, 
             for char in token:
                 styled_tokens.append( (char, is_bold, is_red) )
 
-    # --- 2. Line Wrapping ---
+    # --- 2. Line Wrapping --- 
     lines = []
     current_line = []
     current_width = 0
-    if styled_tokens and styled_tokens[0][0] == '<VIEWPOINT>':
-        styled_tokens.pop(0)
 
     for token, bold, red in styled_tokens:
         if token == '\n' or token == '<VIEWPOINT>':
@@ -77,7 +111,7 @@ def draw_styled_and_justified_text(draw, pos, text, font, bold_font, max_width, 
     if current_line:
         lines.append(current_line)
 
-    # --- 3. Typographic Corrections ---
+    # --- 3. Typographic Corrections --- 
     punctuation = ('.', ',', '。', '，', '!', '?', '！', '？')
     corrected_lines = []
     for i, line in enumerate(lines):
@@ -94,13 +128,14 @@ def draw_styled_and_justified_text(draw, pos, text, font, bold_font, max_width, 
         if line:
             corrected_lines.append(line)
 
-    # --- 4. Drawing Logic ---
+    # --- 4. Drawing Logic --- 
     y = pos[1]
-    line_height = font.getmetrics()[0] + font.getmetrics()[1] + LINE_SPACING
+    line_content_height = font.getmetrics()[0] + font.getmetrics()[1]
 
     for i, line in enumerate(corrected_lines):
+        # Handle paragraph breaks
         if line and line[0][0] in ('\n', '<VIEWPOINT>'):
-            y += line_height
+            y += LINE_SPACING # Add only the paragraph spacing
             continue
 
         x = pos[0]
@@ -118,20 +153,8 @@ def draw_styled_and_justified_text(draw, pos, text, font, bold_font, max_width, 
             draw.text((x, y), token, font=current_font, fill=current_fill)
             x += current_font.getbbox(token)[2] + space_to_add
         
-        y += line_height
-
-def wrap_text_char_by_char(text, font, max_width):
-    """Wraps text to fit into the max_width, character by character."""
-    lines = []
-    line = ""
-    for char in text:
-        if font.getbbox(line + char)[2] <= max_width:
-            line += char
-        else:
-            lines.append(line)
-            line = char
-    lines.append(line)
-    return lines
+        # Advance y by the height of the line content plus the line spacing
+        y += line_content_height + LINE_SPACING
 
 def get_paragraph_height(paragraph, font, max_width):
     """Calculates the height of a paragraph after wrapping, consistent with the drawing logic."""
