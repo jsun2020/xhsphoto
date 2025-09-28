@@ -120,7 +120,7 @@ class XHSTemplateGenerator:
                     font-size: 32px;
                     color: #333333;
                     line-height: {{ line_height }}px;
-                    text-align: justify;                 /* Key: Disable justify */
+                    text-align: justify;                 
                     text-justify: inter-ideograph;
                     letter-spacing: 0.5px;
                     white-space: pre-wrap;
@@ -238,12 +238,53 @@ class XHSTemplateGenerator:
                     text-align: center;
                     line-height: 1.5;
                 }
+                 /* --- hamburger icon --- */
+                .hamburger{
+                    position:absolute; top: 36px; right: 36px;
+                    width: 44px; height: 32px;
+                    display:flex; flex-direction:column; justify-content:space-between;
+                    z-index: 60; opacity:.9;
+                }
+                .hamburger i{ display:block; height:3px; background:#6f6f6f; border-radius:2px; }
+
+                /* --- player-like frame for portrait --- */
+                .player-frame{
+                    position:absolute; top:257px; left:102px;      /* 与原 portrait-main 坐标一致 */
+                    width:691px; height:582px; z-index:10;
+                    background:#fff; border:3px solid #e5e5e0; border-radius:8px;
+                    box-shadow:0 4px 12px rgba(0,0,0,.10);
+                    overflow: hidden;
+                    box-sizing: border-box;
+                }
+                .player-frame .bar{
+                    position:absolute; top:44px; left:12px;
+                    background:#82b83d; border-radius:4px;
+                }
+                .player-frame img{
+                    position:absolute; left:12px; right:12px; top:44px; bottom:12px;
+                    width: calc(100% - 24px);
+                    height: calc(100% - 56px);
+                    object-fit: contain;
+                    background:#fff;
+                    border-radius:6px;
+                    display:block;
+                }
+                .player-frame .tri{ position:absolute; bottom:18px; width:0; height:0; border-style:solid; }
+                .player-frame .tri.left{ left:8px;  border-width:8px 10px 8px 0;  border-color:transparent #222 transparent transparent; }
+                .player-frame .tri.right{ right:8px; border-width:8px 0 8px 10px; border-color:transparent transparent transparent #222; }
+
             </style>
         </head>
         <body>
+            <div class="hamburger" aria-hidden="true"><i></i><i></i><i></i></div>
             <div class="header-text">帮助老板们从 1-10 <br> 打造自运转团队</div>
             <img src="{{ portrait_data }}" class="portrait-shadow" alt="Portrait Shadow">
-            <img src="{{ portrait_data }}" class="portrait-main" alt="Portrait">
+            <div class="player-frame">
+                <div class="bar"></div>
+                <img src="{{ portrait_data }}" alt="Portrait">
+                <b class="tri left"></b>
+                <b class="tri right"></b>
+            </div>
             <div class="main-text">{{ name }}总讲{{ keyword }}</div>
             <div class="divider-line"></div>
             <div class="footer-text">关注我</div>
