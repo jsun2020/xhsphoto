@@ -18,8 +18,8 @@ from llm_handler import get_styled_text_data
 # Constants for text splitting, now imported from text_utils or defined here
 BODY_FONT_SIZE = 32
 # These values correspond to the original PIL template areas
-COVER_BODY_TEXT_AREA = (60, 780, 810, 1104)
-BODY_TEXT_AREA = (80, 80, 784, 1104)
+COVER_BODY_TEXT_AREA = (60, 780, 810, 1072)
+BODY_TEXT_AREA = (80, 80, 784, 1072)
 
 def read_content(file_path='content.txt'):
     """Reads text content from a file."""
