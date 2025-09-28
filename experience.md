@@ -30,6 +30,16 @@ While the PIL-based approach was functional, the user initiated a major architec
 
 *   **Iterative Debugging:** The transition involved numerous rounds of visual debugging based on user-provided screenshots and precise coordinates. This allowed for the fine-tuning of element positions, colors, and content, especially on the complex, multi-element back cover.
 
+## Part 3: AI-Powered Content Extraction
+
+The latest iteration of the project introduced a new level of automation by using a large language model (LLM) to extract key information directly from the article content. This removed the need for manual configuration and made the image generation process even more seamless.
+
+### Key Challenges and Solutions (Content Extraction)
+
+*   **Prompt Engineering:** The initial challenge was to create a prompt that would reliably extract the author's name and the core keyword from the article. After a few iterations, we arrived at a prompt that was both concise and effective, with clear instructions for the LLM to return the data in a structured JSON format.
+*   **Integration with Existing Code:** The next step was to integrate the LLM call into the existing codebase. This was achieved by creating a new function in `llm_handler.py` that encapsulates the LLM call and returns the extracted data. The `main.py` and `image_generator.py` modules were then updated to use this new function.
+*   **Configuration Simplification:** By automating the extraction of the author's name and core keyword, we were able to simplify the `config.json` file, removing the need for the user to manually enter this information. This makes the application easier to use and less prone to user error.
+
 ## Conclusion
 
 This project serves as a strong example of successful human-AI collaboration. The process evolved from a manual PIL-based script to a sophisticated, web-based generator. The final architecture, achieved through intense and detailed iteration, combines the strengths of both approaches: the precise, metric-based text pagination of the original script and the powerful, standards-based rendering of modern web technologies. The journey highlighted the importance of clear user-provided examples, minimizing the scope of refactoring, and a persistent, iterative approach to debugging visual and logical issues.

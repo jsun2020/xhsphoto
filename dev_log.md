@@ -31,3 +31,13 @@
     2.  **Justification Fix:** Disabled CSS `text-align: justify` in favor of `text-align: left` to prevent unpredictable character spacing from causing unwanted line breaks.
     3.  **Documentation:** Created a new `Readme.md` with detailed setup and usage instructions. Simplified the old `Manual.md` to point to the new Readme. Appended this final entry to the dev log.
 * **Result:** All outstanding bugs have been resolved. The project is now complete and fully documented.
+
+**Timestamp: 2025-09-28 14:00:00**
+* **User Prompt:** "I want to automatically extract the author's name and core keywords from an article using a large model..."
+* **Gemini Action:**
+    1.  **`llm_handler.py`:** Added a new function `get_name_and_keyword` to call the LLM and extract the author's name and core keyword from the article content.
+    2.  **`image_generator.py`:** Updated the `XHSTemplateGenerator` class to use the new `get_name_and_keyword` function, removing the dependency on `config.json` for these values.
+    3.  **`main.py`:** Modified the `main` function to call `get_name_and_keyword` and pass the extracted values to the image generator.
+    4.  **`config.json`:** Removed the `name` and `core_keyword` fields from the configuration file.
+    5.  **`Readme.md`:** Updated the documentation to reflect the changes.
+* **Result:** The application now dynamically extracts the author's name and core keywords from the content, making it more automated and easier to use.
