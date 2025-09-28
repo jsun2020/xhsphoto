@@ -55,21 +55,21 @@ class XHSTemplateGenerator:
         
         return html_text
 
-    def generate_cover_html(self, title, body_text, avatar_path):
+    def generate_cover_html(self, title, body_text, avatar_path, font_path, line_height):
         """Generate cover page HTML - working correctly, no changes needed."""
         avatar_base64 = self.image_to_base64(avatar_path)
         processed_body = self.process_text_styling(body_text)
         
         html_template = """
         <!DOCTYPE html><html><head><meta charset="UTF-8"><style>
-            @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&display=swap');
+            @font-face { font-family: 'AppCN'; src: url('file://{{ font_path }}') format('opentype'); }
             * { margin: 0; padding: 0; box-sizing: border-box; }
-            body { width: 864px; height: 1152px; font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif; background: white; position: relative; overflow: hidden; }
+            body { width: 864px; height: 1152px; font-family: 'AppCN', sans-serif; background: white; position: relative; overflow: hidden; }
             .gradient-header { position: absolute; top: 0; left: 0; right: 0; height: 350px; background: linear-gradient(180deg, #a8d8d0 0%, rgba(245, 163, 163, 0.8) 100%); z-index: 0; }
             .avatar-container { position: absolute; top: 205px; left: 75px; width: 245px; height: 245px; border-radius: 20px; overflow: hidden; background: #f5f5f5; z-index: 10; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
             .avatar-img { width: 100%; height: 100%; object-fit: cover; }
             .title { position: absolute; top: 515px; left: 60px; width: 696px; font-size: 68px; font-weight: 900; color: #000000; line-height: 1.2; text-transform: uppercase; letter-spacing: -1px; }
-            .body-text { position: absolute; top: 780px; left: 60px; width: 750px; font-size: 32px; color: #333333; line-height: 48px; text-align: justify; letter-spacing: 0.5px; overflow-wrap: break-word; }
+            .body-text { position: absolute; top: 780px; left: 60px; width: 750px; font-size: 32px; color: #333333; line-height: {{ line_height }}px; text-align: justify; letter-spacing: 0.5px; white-space: pre-wrap; }
             .golden { color: #FF0000; font-weight: 500; }
             .bold { font-weight: 700; color: #000000; }
             .sop { font-weight: 700; color: #000000; }
@@ -84,9 +84,9 @@ class XHSTemplateGenerator:
             <div class="comment-section"><svg class="comment-icon" viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4V4c0-1.1-.9-2-2-2z"/></svg><span>Add comment</span></div>
         </body></html>
         """
-        return Template(html_template).render(title=title, body_content=processed_body, avatar_data=avatar_base64)
+        return Template(html_template).render(title=title, body_content=processed_body, avatar_data=avatar_base64, font_path=font_path, line_height=line_height)
 
-    def generate_body_html(self, body_text):
+    def generate_body_html(self, body_text, font_path, line_height):
         """Generate body page HTML - simplified version without red circles."""
         
         processed_text = self.process_text_styling(body_text)
@@ -97,12 +97,12 @@ class XHSTemplateGenerator:
         <head>
             <meta charset="UTF-8">
             <style>
-                @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700&display=swap');
+                @font-face { font-family: 'AppCN'; src: url('file://{{ font_path }}') format('opentype'); }
                 * { margin: 0; padding: 0; box-sizing: border-box; }
                 body { 
                     width: 864px; 
                     height: 1152px; 
-                    font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif; 
+                    font-family: 'AppCN', sans-serif; 
                     background: white; 
                     position: relative;
                     overflow: hidden;
@@ -115,10 +115,10 @@ class XHSTemplateGenerator:
                 .content {
                     font-size: 32px;
                     color: #333333;
-                    line-height: 54px;
+                    line-height: {{ line_height }}px;
                     text-align: justify;
                     letter-spacing: 0.5px;
-                    overflow-wrap: break-word;
+                    white-space: pre-wrap; /* Respect newlines */
                 }
                 .golden { color: #FF0000; font-weight: 500; }
                 .bold { font-weight: 700; color: #000000; }
@@ -134,9 +134,9 @@ class XHSTemplateGenerator:
         </html>
         """
         
-        return Template(html_template).render(content=processed_text)
+        return Template(html_template).render(content=processed_text, font_path=font_path, line_height=line_height)
 
-    def generate_back_cover_html(self, name, keyword, portrait_path):
+    def generate_back_cover_html(self, name, keyword, portrait_path, font_path):
         """Generate back cover HTML - Final version with divider line and footer text."""
         
         portrait_base64 = self.image_to_base64(portrait_path)
@@ -147,12 +147,12 @@ class XHSTemplateGenerator:
         <head>
             <meta charset="UTF-8">
             <style>
-                @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&display=swap');
+                @font-face { font-family: 'AppCN'; src: url('file://{{ font_path }}') format('opentype'); }
                 * { margin: 0; padding: 0; box-sizing: border-box; }
                 body {
                     width: 864px;
                     height: 1152px;
-                    font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+                    font-family: 'AppCN', sans-serif;
                     background: #e8e8d8;
                     position: relative;
                 }
@@ -247,7 +247,8 @@ class XHSTemplateGenerator:
         return Template(html_template).render(
             name=name,
             keyword=keyword,
-            portrait_data=portrait_base64
+            portrait_data=portrait_base64,
+            font_path=font_path
         )
 
     async def capture_screenshot(self, html_content, output_path):
@@ -262,19 +263,19 @@ class XHSTemplateGenerator:
             await browser.close()
             print(f"Generated: {output_path}")
 
-    async def generate_from_processed_data(self, title, cover_body, body_pages):
+    async def generate_from_processed_data(self, title, cover_body, body_pages, line_height, font_path):
         """Generate all pages from pre-processed data."""
         print("Generating cover...")
-        cover_html = self.generate_cover_html(title, cover_body, self.config.get('character_portrait_path', 'template/people.png'))
+        cover_html = self.generate_cover_html(title, cover_body, self.config.get('character_portrait_path', 'template/people.png'), font_path=font_path, line_height=line_height)
         await self.capture_screenshot(cover_html, os.path.join(self.output_dir, 'sop_1.png'))
         
         for i, page_text in enumerate(body_pages, start=2):
             print(f"Generating page {i}...")
-            body_html = self.generate_body_html(page_text)
+            body_html = self.generate_body_html(page_text, font_path=font_path, line_height=line_height)
             await self.capture_screenshot(body_html, os.path.join(self.output_dir, f'sop_{i}.png'))
         
         print("Generating back cover...")
-        back_cover_html = self.generate_back_cover_html(self.config['name'], self.config['core_keyword'], self.config.get('character_portrait_path', 'template/people.png'))
+        back_cover_html = self.generate_back_cover_html(self.config['name'], self.config['core_keyword'], self.config.get('character_portrait_path', 'template/people.png'), font_path=font_path)
         await self.capture_screenshot(back_cover_html, os.path.join(self.output_dir, f'sop_{len(body_pages) + 2}.png'))
         
         print(f"\nImage generation complete! Total pages: {len(body_pages) + 2}")

@@ -11,6 +11,7 @@ from text_utils import (
     split_cover_and_body,
     split_text_into_pages,
     add_line_breaks_for_rules,
+    get_actual_line_height, 
     FONT_PATH
 )
 from llm_handler import get_styled_text_data
@@ -72,6 +73,8 @@ async def main():
         print(f"Warning: Font '{FONT_PATH}' not found. Using default font for text measurement.")
         body_font = ImageFont.load_default()
     
+    css_line_height = get_actual_line_height(body_font)
+
     # Format and split text using the original PIL-based functions
     full_body_text = "\n".join(all_body_paragraphs)
     formatted_text = add_line_breaks_for_rules(full_body_text)
@@ -98,7 +101,9 @@ async def main():
     await generator.generate_from_processed_data(
         title,
         marked_up_cover_body,
-        marked_up_pages
+        marked_up_pages,
+        line_height=css_line_height,
+        font_path=FONT_PATH
     )
 
 if __name__ == '__main__':

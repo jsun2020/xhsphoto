@@ -8,10 +8,10 @@ from PIL import ImageFont
 # previous working version, as requested.
 
 # --- Configuration & Constants ---
-FONT_PATH = 'C:/Windows/Fonts/msyh.ttc'
+# 使用随项目发布的字体（把文件放到 fonts 目录）
+FONT_PATH = os.path.join(os.path.dirname(__file__), 'fonts', 'NotoSansSC-Regular.otf')
 if not os.path.exists(FONT_PATH):
-    # Fallback font if the specified one doesn't exist
-    FONT_PATH = 'arial.ttf'
+    raise FileNotFoundError(f'Bundled font not found: {FONT_PATH}')
 
 LINE_SPACING = 16
 
@@ -32,11 +32,13 @@ def wrap_text_char_by_char(text, font, max_width):
     lines = []
     current_line = ""
     current_width = 0
+    letter_spacing = 0.5  # Match the CSS letter-spacing
 
-    tokens = re.split(r'(<.*?>)', text) # Handle styling tags
+    tokens = re.split(r'(<.*?>)', text)  # Handle styling tags
 
     for token in tokens:
-        if not token: continue
+        if not token:
+            continue
         if token.startswith('<') and token.endswith('>'):
             current_line += token
             continue
@@ -47,13 +49,16 @@ def wrap_text_char_by_char(text, font, max_width):
             except AttributeError:
                 char_width = font.getsize(char)[0]
             
-            if current_width + char_width > max_width and current_line:
+            # Add letter spacing to the character width
+            total_char_width = char_width + letter_spacing
+
+            if current_width + total_char_width > max_width and current_line:
                 lines.append(current_line)
                 current_line = char
-                current_width = char_width
+                current_width = char_width  # The first character on a new line has no preceding spacing
             else:
                 current_line += char
-                current_width += char_width
+                current_width += total_char_width
     
     if current_line:
         lines.append(current_line)
