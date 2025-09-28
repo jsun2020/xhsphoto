@@ -69,7 +69,7 @@ class XHSTemplateGenerator:
             .avatar-container { position: absolute; top: 205px; left: 75px; width: 245px; height: 245px; border-radius: 20px; overflow: hidden; background: #f5f5f5; z-index: 10; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
             .avatar-img { width: 100%; height: 100%; object-fit: cover; }
             .title { position: absolute; top: 515px; left: 60px; width: 696px; font-size: 68px; font-weight: 900; color: #000000; line-height: 1.2; text-transform: uppercase; letter-spacing: -1px; }
-            .body-text { position: absolute; top: 780px; left: 60px; width: 750px; font-size: 32px; color: #333333; line-height: {{ line_height }}px; text-align: justify; letter-spacing: 0.5px; white-space: pre-wrap; }
+            .body-text { position: absolute; top: 780px; left: 60px; width: 750px; font-size: 32px; color: #333333; line-height: {{ line_height }}px; text-align: left; word-break: break-word; line-break: anywhere; letter-spacing: 0.5px; white-space: pre-wrap; }
             .golden { color: #FF0000; font-weight: 500; }
             .bold { font-weight: 700; color: #000000; }
             .sop { font-weight: 700; color: #000000; }
@@ -116,9 +116,12 @@ class XHSTemplateGenerator:
                     font-size: 32px;
                     color: #333333;
                     line-height: {{ line_height }}px;
-                    text-align: justify;
+                    text-align: justify;                 /* Key: Disable justify */
                     letter-spacing: 0.5px;
-                    white-space: pre-wrap; /* Respect newlines */
+                    white-space: pre-wrap;
+                    word-break: break-word;                        
+                    line-break: anywhere;    
+                         
                 }
                 .golden { color: #FF0000; font-weight: 500; }
                 .bold { font-weight: 700; color: #000000; }
