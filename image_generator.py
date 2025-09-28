@@ -52,7 +52,11 @@ class XHSTemplateGenerator:
 
         # Special handling for SOP keyword
         html_text = re.sub(r'\bSOP\b', '<span class="sop">SOP</span>', html_text)
-        
+        html_text = re.sub(
+            r'([^\s<])([。！？：；，、）》】）])',
+            r'\1&#8288;\2',
+            html_text
+        )
         return html_text
 
     def generate_cover_html(self, title, body_text, avatar_path, font_path, line_height):
@@ -117,6 +121,7 @@ class XHSTemplateGenerator:
                     color: #333333;
                     line-height: {{ line_height }}px;
                     text-align: justify;                 /* Key: Disable justify */
+                    text-justify: inter-ideograph;
                     letter-spacing: 0.5px;
                     white-space: pre-wrap;
                     word-break: break-word;                        
