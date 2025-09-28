@@ -1,4 +1,3 @@
-
 **Timestamp: 2025-09-27 16:00:00**
 * **User Prompt:** "please carefully check the photo..."
 * **Gemini Action:** Initial bug fixes to PIL-based generator.
@@ -17,3 +16,10 @@
     2.  **`text_utils.py`:** Created a new module to house the original, preserved PIL-based text measurement and pagination logic, per the user's request to keep the splitting mechanism unchanged.
     3.  **`main.py`:** Rewrote the main script to orchestrate the new flow: it uses `text_utils.py` to process and paginate the text, then passes the result to the `XHSTemplateGenerator` for final rendering.
 * **Result:** The project architecture now precisely matches the user's final design. The implementation is complete and robust.
+
+**Timestamp: 2025-09-27 18:00:00**
+* **User Prompt:** Final debugging and visual adjustments.
+* **Gemini Action:**
+    1.  **Line Breaks:** Fixed a regression where red-highlighted text would cause unwanted line breaks. Modified `main.py` to clean newline characters from within sentences before they are wrapped in `<RED>` tags.
+    2.  **Back Cover:** Added the "帮助老板们..." header text back to the back cover page after it was mistakenly removed in a previous step.
+* **Result:** Final visual issues resolved. The application is now considered complete and correct according to all provided specifications.

@@ -47,7 +47,7 @@ class XHSTemplateGenerator:
         # Special handling for SOP keyword
         html_text = re.sub(r'\bSOP\b', '<span class="sop">SOP</span>', html_text)
         
-        return html_text
+        return html_text.replace('\n', '<br>')
 
     def generate_cover_html(self, title, body_text, avatar_path):
         """Generate cover page HTML - working correctly, no changes needed."""
@@ -112,7 +112,6 @@ class XHSTemplateGenerator:
                     line-height: 54px;
                     text-align: justify;
                     letter-spacing: 0.5px;
-                    white-space: pre-wrap; /* Respect newlines */
                 }
                 .golden { color: #FF0000; font-weight: 500; }
                 .bold { font-weight: 700; color: #000000; }
@@ -197,7 +196,7 @@ class XHSTemplateGenerator:
 
                 .sub-text {
                     position: absolute;
-                    top: 1096px;
+                    top: 1035px;
                     left: 87px;
                     font-size: 32px;
                     color: #bf6271;
@@ -218,7 +217,7 @@ class XHSTemplateGenerator:
             </style>
         </head>
         <body>
-            <div class="header-text">帮助老板们从 1-10 打造自运转团队</div>
+            <div class="header-text">帮助老板们从 1-10 <br> 打造自运转团队</div>
             <img src="{{ portrait_data }}" class="portrait" alt="Portrait">
             <div class="main-text">{{ name }}总讲{{ keyword }}</div>
             <div class="divider-line"></div>
