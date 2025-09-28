@@ -47,7 +47,7 @@ class XHSTemplateGenerator:
         # Special handling for SOP keyword
         html_text = re.sub(r'\bSOP\b', '<span class="sop">SOP</span>', html_text)
         
-        return html_text
+        return html_text.replace('\n', '<br>')
 
     def generate_cover_html(self, title, body_text, avatar_path):
         """Generate cover page HTML - working correctly, no changes needed."""
@@ -63,7 +63,7 @@ class XHSTemplateGenerator:
             .avatar-container { position: absolute; top: 205px; left: 75px; width: 245px; height: 245px; border-radius: 20px; overflow: hidden; background: #f5f5f5; z-index: 10; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
             .avatar-img { width: 100%; height: 100%; object-fit: cover; }
             .title { position: absolute; top: 515px; left: 60px; width: 696px; font-size: 68px; font-weight: 900; color: #000000; line-height: 1.2; text-transform: uppercase; letter-spacing: -1px; }
-            .body-text { position: absolute; top: 780px; left: 60px; width: 750px; font-size: 32px; color: #333333; line-height: 48px; text-align: justify; letter-spacing: 0.5px; white-space: pre-wrap; }
+            .body-text { position: absolute; top: 780px; left: 60px; width: 750px; font-size: 32px; color: #333333; line-height: 48px; text-align: justify; letter-spacing: 0.5px; overflow-wrap: break-word; }
             .golden { color: #FF0000; font-weight: 500; }
             .bold { font-weight: 700; color: #000000; }
             .sop { font-weight: 700; color: #000000; }
@@ -112,7 +112,7 @@ class XHSTemplateGenerator:
                     line-height: 54px;
                     text-align: justify;
                     letter-spacing: 0.5px;
-                    white-space: pre-wrap; /* Respect newlines */
+                    overflow-wrap: break-word;
                 }
                 .golden { color: #FF0000; font-weight: 500; }
                 .bold { font-weight: 700; color: #000000; }
@@ -153,8 +153,8 @@ class XHSTemplateGenerator:
                 
                 .portrait-main {
                     position: absolute;
-                    top: 225px;
-                    left: 86px;
+                    top: 241px;
+                    left: 94px;
                     width: 691px;
                     height: 582px;
                     z-index: 10;
@@ -162,8 +162,8 @@ class XHSTemplateGenerator:
                 
                 .portrait-shadow {
                     position: absolute;
-                    top: 235px;
-                    left: 96px;
+                    top: 225px;
+                    left: 78px;
                     width: 691px;
                     height: 582px;
                     z-index: 9;
