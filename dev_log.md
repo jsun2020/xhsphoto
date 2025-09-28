@@ -23,3 +23,11 @@
     1.  **Line Breaks:** Fixed a regression where red-highlighted text would cause unwanted line breaks. Modified `main.py` to clean newline characters from within sentences before they are wrapped in `<RED>` tags.
     2.  **Back Cover:** Added the "帮助老板们..." header text back to the back cover page after it was mistakenly removed in a previous step.
 * **Result:** Final visual issues resolved. The application is now considered complete and correct according to all provided specifications.
+
+**Timestamp: 2025-09-28 12:00:00**
+* **User Prompt:** Final bug fixes and documentation request.
+* **Gemini Action:**
+    1.  **Font Unification:** Implemented a comprehensive fix for text truncation issues by bundling a local font file (`NotoSansSC-Regular.otf`) and modifying the code (`main.py`, `text_utils.py`, `image_generator.py`) to use this same font for both text measurement and browser rendering. This ensures pixel-perfect consistency.
+    2.  **Justification Fix:** Disabled CSS `text-align: justify` in favor of `text-align: left` to prevent unpredictable character spacing from causing unwanted line breaks.
+    3.  **Documentation:** Created a new `Readme.md` with detailed setup and usage instructions. Simplified the old `Manual.md` to point to the new Readme. Appended this final entry to the dev log.
+* **Result:** All outstanding bugs have been resolved. The project is now complete and fully documented.
