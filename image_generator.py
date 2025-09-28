@@ -36,18 +36,24 @@ class XHSTemplateGenerator:
         if not text:
             return ""
         
-        # Escape HTML special characters first to avoid breaking HTML
-        html_text = text.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+        # IMPORTANT: Convert newlines to <br> FIRST before escaping
+        html_text = text.replace('\n', '<br>')
         
-        # Now, convert the custom tags (which are now escaped) back to HTML tags
-        html_text = html_text.replace('&lt;RED&gt;', '<span class="golden">').replace('&lt;/RED&gt;', '</span>')
-        html_text = html_text.replace('&lt;BOLD&gt;', '<span class="bold">').replace('&lt;/BOLD&gt;', '</span>')
-        html_text = html_text.replace('&lt;VIEWPOINT&gt;', '<div class="viewpoint">').replace('&lt;/VIEWPOINT&gt;', '</div>')
+        # Then escape HTML special characters (but not our <br> tags)
+        html_text = html_text.replace('&', '&amp;')
+        
+        # Handle the custom tags
+        html_text = html_text.replace('<RED>', '<span class="golden">')
+        html_text = html_text.replace('</RED>', '</span>')
+        html_text = html_text.replace('<BOLD>', '<span class="bold">')
+        html_text = html_text.replace('</BOLD>', '</span>')
+        html_text = html_text.replace('<VIEWPOINT>', '<div class="viewpoint">')
+        html_text = html_text.replace('</VIEWPOINT>', '</div>')
 
         # Special handling for SOP keyword
         html_text = re.sub(r'\bSOP\b', '<span class="sop">SOP</span>', html_text)
         
-        return html_text.replace('\n', '<br>')
+        return html_text
 
     def generate_cover_html(self, title, body_text, avatar_path):
         """Generate cover page HTML - working correctly, no changes needed."""
@@ -153,8 +159,8 @@ class XHSTemplateGenerator:
                 
                 .portrait-main {
                     position: absolute;
-                    top: 241px;
-                    left: 94px;
+                    top: 257px;
+                    left: 102px;
                     width: 691px;
                     height: 582px;
                     z-index: 10;
@@ -163,7 +169,7 @@ class XHSTemplateGenerator:
                 .portrait-shadow {
                     position: absolute;
                     top: 225px;
-                    left: 78px;
+                    left: 70px;
                     width: 691px;
                     height: 582px;
                     z-index: 9;
