@@ -8,6 +8,57 @@ load_dotenv()
 # It's good practice to load the API key from environment variables
 client = OpenAI(api_key=os.getenv("DEEPSEEK_API_KEY"), base_url="https://api.deepseek.com/v1")
 
+def get_name_and_keyword(text):
+    """
+    Calls the DeepSeek LLM to extract the author's name and a core keyword from the text.
+    """
+    if not os.getenv("DEEPSEEK_API_KEY"):
+        print("Warning: DEEPSEEK_API_KEY not found. Skipping AI name and keyword extraction.")
+        return None, None
+
+    prompt = f'''Read the article and extract:
+
+name: the author’s name (from byline or self-introduction; return null if not found).
+core_keyword: the single most central concept/term of the article (1–3 words, choose the term most emphasized/repeated and essential to the thesis).
+Output only this JSON (no extra text):
+{{
+"name": "...",
+"core_keyword": "..."
+}}
+Rules:
+Use the article’s original language for both fields (e.g., keep Chinese names/terms in Chinese).
+If multiple candidates exist, pick the one with highest centrality (title/topic focus > frequency > early placement).
+Do not infer beyond the text; no explanations or lists.
+
+Article:
+{text}
+'''
+
+    try:
+        response = client.chat.completions.create(
+            model="deepseek-chat",
+            messages=[
+                {"role": "system", "content": "You are an expert in content analysis. Your task is to extract the author's name and the core keyword from the given article."},
+                {"role": "user", "content": prompt}
+            ],
+            response_format={"type": "json_object"}
+        )
+        
+        result = json.loads(response.choices[0].message.content)
+        name = result.get("name")
+        core_keyword = result.get("core_keyword")
+        
+        print("--- AI Name and Keyword Extraction ---")
+        print(f"Name: {name}")
+        print(f"Core Keyword: {core_keyword}")
+        print("------------------------------------")
+        
+        return name, core_keyword
+
+    except Exception as e:
+        print(f"Error calling DeepSeek API for name and keyword extraction: {e}")
+        return None, None
+
 def get_styled_text_data(text):
     """
     Calls the DeepSeek LLM with function calling to extract golden sentences and bold phrases.

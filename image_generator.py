@@ -6,6 +6,7 @@ import asyncio
 from pathlib import Path
 from jinja2 import Template
 from playwright.async_api import async_playwright
+from llm_handler import get_name_and_keyword
 
 class XHSTemplateGenerator:
     """Generates social media images by rendering HTML templates with Playwright."""
@@ -312,7 +313,7 @@ class XHSTemplateGenerator:
             await browser.close()
             print(f"Generated: {output_path}")
 
-    async def generate_from_processed_data(self, title, cover_body, body_pages, line_height, font_path):
+    async def generate_from_processed_data(self, title, cover_body, body_pages, line_height, font_path, name, core_keyword):
         """Generate all pages from pre-processed data."""
         print("Generating cover...")
         cover_html = self.generate_cover_html(title, cover_body, self.config.get('character_portrait_path', 'template/people.png'), font_path=font_path, line_height=line_height)
@@ -324,7 +325,7 @@ class XHSTemplateGenerator:
             await self.capture_screenshot(body_html, os.path.join(self.output_dir, f'sop_{i}.png'))
         
         print("Generating back cover...")
-        back_cover_html = self.generate_back_cover_html(self.config['name'], self.config['core_keyword'], self.config.get('character_portrait_path', 'template/people.png'), font_path=font_path)
+        back_cover_html = self.generate_back_cover_html(name, core_keyword, self.config.get('character_portrait_path', 'template/people.png'), font_path=font_path)
         await self.capture_screenshot(back_cover_html, os.path.join(self.output_dir, f'sop_{len(body_pages) + 2}.png'))
         
         print(f"\nImage generation complete! Total pages: {len(body_pages) + 2}")

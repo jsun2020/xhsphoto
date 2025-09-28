@@ -4,7 +4,5 @@
   "primaryColor": "#FFFFFF",
   "highlightColor": "#00FF00",
   "fontFamily": "'Helvetica Neue', sans-serif",
-  "name": "大康",
-  "core_keyword": "SOP",
   "character_portrait_path": "template/people.png"
 }

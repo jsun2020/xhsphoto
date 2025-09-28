@@ -14,7 +14,7 @@ from text_utils import (
     get_actual_line_height, 
     FONT_PATH
 )
-from llm_handler import get_styled_text_data
+from llm_handler import get_styled_text_data, get_name_and_keyword
 
 # Constants for text splitting, now imported from text_utils or defined here
 BODY_FONT_SIZE = 32
@@ -59,6 +59,7 @@ async def main():
     
     # Read content and get AI styling
     full_content = read_content()
+    name, core_keyword = get_name_and_keyword(full_content)
     golden_sentences, bold_phrases, viewpoint_statements = get_styled_text_data(full_content)
     
     # Split content into title and body
@@ -103,7 +104,9 @@ async def main():
         marked_up_cover_body,
         marked_up_pages,
         line_height=css_line_height,
-        font_path=FONT_PATH
+        font_path=FONT_PATH,
+        name=name,
+        core_keyword=core_keyword
     )
 
 if __name__ == '__main__':
