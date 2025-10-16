@@ -1,1 +1,5 @@
+dotenv
+jinja2
 openai
+playwright
+
